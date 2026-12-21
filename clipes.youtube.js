@@ -17,8 +17,8 @@
   const root = document.documentElement;
   if (!section || !grid || !localGrid || !live) return;
 
-  const loopback = ['127.0.0.1', 'localhost', '[::1]'].includes(location.hostname)
-    && ['http:', 'https:'].includes(location.protocol);
+  const canEmbed = location.origin === 'https://lebot007.github.io'
+    || (location.protocol === 'http:' && ['127.0.0.1', 'localhost', '[::1]'].includes(location.hostname));
   const uiIcon = '<svg aria-hidden="true" focusable="false" viewBox="0 0 24 24"><use href="#ico-film"></use></svg>';
   let active = null;
   function closePlayer(announce = false) {
@@ -49,7 +49,7 @@
     row.append(marker, heading);
     card.append(row);
     fragment.append(card);
-    if (!loopback) return;
+    if (!canEmbed) return;
 
     const slot = document.createElement('div');
     slot.className = 'clip-embed-slot';
@@ -89,7 +89,7 @@
     });
   });
   grid.replaceChildren(fragment);
-  document.querySelector(loopback ? '#clips-internet' : '#clips-arquivo').hidden = false;
+  document.querySelector(canEmbed ? '#clips-internet' : '#clips-arquivo').hidden = false;
   section.hidden = false;
   // O aviso da seção antiga só é necessário quando não há nenhum clipe.
   document.querySelector('#panel-clips').classList.add('has-embedded-clips');
