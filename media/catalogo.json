@@ -1,0 +1,94 @@
+[
+  {
+    "id": "gtavi",
+    "kind": "game",
+    "title": "GTA VI",
+    "detail": "Grand Theft Auto VI",
+    "source": "https://www.rockstargames.com/VI/media/screenshots",
+    "color": "#d0a4d2",
+    "group": "mundos",
+    "art": "gtavi.webp",
+    "credit": "Captura oficial do jogo · © Rockstar Games / Take-Two"
+  },
+  {
+    "id": "roblox",
+    "kind": "game",
+    "title": "Roblox",
+    "detail": "Jogos e experiências da comunidade",
+    "source": "https://www.roblox.com/",
+    "color": "#c4bafa",
+    "group": "mundos",
+    "art": "roblox.png",
+    "credit": "Imagem enviada pelo usuário",
+    "artFocus": 0.5
+  },
+  {
+    "id": "gtav",
+    "kind": "game",
+    "title": "GTA V",
+    "detail": "Grand Theft Auto V",
+    "source": "https://store.rockstargames.com/game/buy-gta-v#screenshots",
+    "color": "#a8c8bc",
+    "group": "mundos",
+    "art": "gtav.webp",
+    "credit": "Captura oficial do jogo · © Rockstar Games / Take-Two"
+  },
+  {
+    "id": "valorant",
+    "kind": "game",
+    "title": "VALORANT",
+    "detail": "Tiro tático em equipe",
+    "source": "https://playvalorant.com/pt-br/",
+    "color": "#fac1c6",
+    "group": "arena",
+    "art": "valorant.webp",
+    "credit": "Captura oficial First Look – Canopy · © Riot Games"
+  },
+  {
+    "id": "fortnite",
+    "kind": "game",
+    "title": "Fortnite",
+    "detail": "Battle Royale e outros modos",
+    "source": "https://www.fortnite.com/?lang=pt-BR",
+    "color": "#a8a9f6",
+    "group": "arena",
+    "art": "fortnite.webp",
+    "credit": "Arte oficial Fortnite OG em 16:9 · © Epic Games"
+  },
+  {
+    "id": "rocket",
+    "kind": "game",
+    "title": "Rocket League",
+    "detail": "Futebol com carros",
+    "source": "https://www.rocketleague.com/",
+    "color": "#c5baf0",
+    "group": "arena",
+    "art": "rocket.webp",
+    "icon": "rocket-logo.webp",
+    "credit": "Estádio oficial e marca · © Psyonix / Epic Games"
+  },
+  {
+    "id": "krampus",
+    "kind": "film",
+    "title": "Krampus: O Terror do Natal",
+    "year": 2015,
+    "type": "Filme",
+    "detail": "Terror e comédia. Dirigido por Michael Dougherty.",
+    "source": "https://www.cinemart.cz/filmy/krampus-tahni-k-certu/",
+    "color": "#cfb5e1",
+    "posterPessoal": "krampus",
+    "credit": "Cartaz teatral oficial de 2015 · UIP/Universal, distribuição CinemArt"
+  },
+  {
+    "id": "obsession",
+    "kind": "film",
+    "title": "Obsession",
+    "year": 2026,
+    "type": "Filme",
+    "detail": "Terror de Curry Barker, com Inde Navarrette como Nikki. Exibido em festival em 2025; estreia comercial nos EUA em 2026.",
+    "source": "https://www.focusfeatures.com/obsession",
+    "color": "#efb7cf",
+    "posterPessoal": "obsession",
+    "credit": "Cartaz teatral oficial de 2026 · © Focus Features"
+  }
+]

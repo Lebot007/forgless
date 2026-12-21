@@ -1,0 +1,32 @@
+import {chromium} from 'playwright';
+import assert from 'node:assert/strict';
+import path from 'node:path';
+import {pathToFileURL} from 'node:url';
+import fs from 'node:fs/promises';
+import {createHash} from 'node:crypto';
+const html=path.resolve('index.html'),url=pathToFileURL(html).href;
+const sha=createHash('sha256').update(await fs.readFile(html)).digest('hex');
+const out=process.env.FORG_QA_OUTPUT??'qa/work/final-edge';
+const b=await chromium.launch({executablePath:process.env.FORG_CHROMIUM||undefined,headless:true,args:['--no-sandbox','--disable-dev-shm-usage','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+try{
+ const c=await b.newContext({offline:true,viewport:{width:900,height:594},reducedMotion:'reduce'});
+ const p=await c.newPage();await p.goto(url);await p.waitForSelector('html[data-render=webgl]');
+ const snap=()=>p.locator('#sky').evaluate(e=>e.dataset.orbit);
+ const orbit=async()=>{const commands=p.locator('#orbit-surface');await commands.focus();await p.keyboard.press('ArrowRight');await p.keyboard.press('ArrowUp');await p.waitForFunction(()=>document.querySelector('#sky').dataset.orbit.startsWith('0.262,0.262,'));};
+ const changeZoom=async()=>p.locator('#zoom-in').click();
+ const lobby=async()=>{const t=p.locator('[data-portal=lobby]');await t.focus();await p.keyboard.press('Enter');};
+ await orbit();await changeZoom();const map=await snap();
+ await lobby();await orbit();await changeZoom();const lobbyView=await snap();
+ const deck=p.locator('#deck'),fake=await deck.boundingBox();
+ assert(fake);
+ await p.mouse.move(fake.x+fake.width*.58,fake.y+fake.height*.56);await p.mouse.wheel(0,424);
+ await p.waitForFunction(()=>document.querySelector('#deck').scrollTop>45);
+ assert.equal(await snap(),lobbyView);
+ await p.keyboard.press('Escape');assert.equal(await snap(),map);
+ await lobby();assert.equal(await snap(),lobbyView);
+ await p.locator('#zoom-reset').click();assert((await snap()).startsWith('0.000,0.000,'));
+ await p.keyboard.press('Escape');assert.equal(await snap(),map);
+ await fs.writeFile(path.join(out,'estado-por-vista.json'),JSON.stringify({htmlSHA256:sha,map,lobby:lobbyView,wheelInsideDeckScrolledWithoutChangingCamera:true,returnPreservesOrbitAndZoom:true,recenterOnlyAffectsActiveView:true},null,2)+'\n');
+ console.log('Câmera do mapa e Lobby preservadas independentemente; roda dentro do painel scrollou nativamente sem alterar zoom.');
+ await c.close();
+}finally{await b.close()}

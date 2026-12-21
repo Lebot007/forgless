@@ -1,0 +1,23 @@
+{
+  "name": "forgless",
+  "version": "2.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Mapa 3D local do Forgless",
+  "scripts": {
+    "build": "tsc --noEmit && node scripts/build.mjs",
+    "qa": "node scripts/test-geral-2.mjs"
+  },
+  "dependencies": {
+    "@fontsource-variable/bodoni-moda": "5.3.1",
+    "@fontsource-variable/manrope": "5.3.2",
+    "@fontsource/ibm-plex-mono": "5.3.2",
+    "three": "0.188.0"
+  },
+  "devDependencies": {
+    "@types/three": "0.187.0",
+    "esbuild": "0.28.2",
+    "playwright": "1.66.1",
+    "typescript": "7.1.2"
+  }
+}

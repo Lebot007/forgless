@@ -1,0 +1,28 @@
+{
+  "krampus": {
+    "page": "https://www.cinemart.cz/filmy/krampus-tahni-k-certu/",
+    "image": "https://www.cinemart.cz/wp-content/uploads/2015/09/Krampus_poster_web1.jpg",
+    "credit": "Cartaz teatral oficial de 2015 · UIP/Universal, distribuição CinemArt",
+    "size": 57132,
+    "dimensions": [
+      500,
+      709
+    ],
+    "sha256": "45f2f34719e405b8bc399bf82d22dfe26c60308dad6be14288884582a989f9c7",
+    "format": "image/jpeg",
+    "scope": "arquivo pessoal offline; não redistribuir"
+  },
+  "obsession": {
+    "page": "https://www.focusfeatures.com/obsession",
+    "image": "https://images.contentstack.io/v3/assets/blt223a4a92692ca457/blt266ea84379938936/69b0b06de361980008b94081/GS_FOCUS_OBS_1080x1600_PAYOFF_DIGI_FIN01_Sm.jpg?branch=production&width=1080",
+    "credit": "Cartaz teatral oficial de 2026 · © Focus Features",
+    "size": 219696,
+    "dimensions": [
+      1080,
+      1600
+    ],
+    "sha256": "c52b893851ebca3b072c43770d76664eeed902e58a73c9cc115d9fd276c9ea81",
+    "format": "image/jpeg",
+    "scope": "arquivo pessoal offline; não redistribuir"
+  }
+}
