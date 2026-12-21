@@ -97,7 +97,7 @@ export function mountForgless(host:HTMLElement,opt:SceneOptions):ForglessScene|n
  const camFrom=v(0,0,HOME),camGoal=v(0,0,HOME),baseCam=v(0,0,HOME),pointer=v(),orbitTarget=v(),view=v(),rotation=new THREE.Quaternion(),fromRotation=new THREE.Quaternion(),orientation=new THREE.Quaternion();
  let fromShiftX=0,fromShiftY=0,shiftX=0,shiftY=0,desiredX=.5,desiredY=.5,safeScene:Rect|null=null;
  const witnesses=[v(-.42,-.18,.28),v(.41,.32,-.43),v(.18,-.37,.72)];
- const prefer=matchMedia('(prefers-reduced-motion: reduce)');
+
  const dust=makeDust(()=>{if(disposed)return;isLoaded=true;draw();opt.onReady();},lost);gpuTextures.push(dust.plate);
  // The palette compresses the original red range to pearl and lavender; keep the underlying spiral.
  dust.mesh.material.fragmentShader=dust.mesh.material.fragmentShader.replace('float inner=','float luminance=dot(rgb,vec3(.22,.70,.08));rgb=mix(rgb,luminance*vec3(.985,.91,1.14),.74);float inner=');
@@ -269,7 +269,7 @@ export function mountForgless(host:HTMLElement,opt:SceneOptions):ForglessScene|n
   camera.aspect=aspect;camera.updateProjectionMatrix();sky.clustered.geometry.setDrawRange(0,mobile?10200:sky.starCount);
   for(const s of [sky.clustered,sky.resolved]){s.material.uniforms.uDpr!.value=dpr;s.material.uniforms.uScale!.value=clamp(Math.min(w/680,h/540),.74,1.4)}
   enhanced.resize(dpr,mobile);
-  home.scale.setScalar(clamp(HOME*HALF*Math.min(aspect*.96,1.79)/1.22,.50,2.83)*(mobile?.90:.65));coords();if(prefer.matches){progress=1;}draw();queue();
+  home.scale.setScalar(clamp(HOME*HALF*Math.min(aspect*.96,1.79)/1.22,.50,2.83)*(mobile?.90:.65));coords();if(paused){progress=1;}draw();queue();
  }
  function draw(){
   if(disposed||!w||!h||document.hidden)return;
@@ -297,7 +297,7 @@ export function mountForgless(host:HTMLElement,opt:SceneOptions):ForglessScene|n
   trails.visible=enabled||t<.46;
   (trails.material as THREE.LineBasicMaterial).opacity=.28*artFade;
   const j=enabled?(1-t)*.34:t*.34;
-  const amount=enabled&&!paused&&!prefer.matches?1:0;
+  const amount=enabled&&!paused?1:0;
   galaxy.rotation.y=.067*time+.09*j;galaxy.rotation.x=.028*Math.sin(time*.61);
   galaxy.rotation.z=.048*Math.sin(time*.42)+amount*parallaxX*.061;
   home.position.set(amount*parallaxX*.028,amount*parallaxY*.022,0);
@@ -417,23 +417,23 @@ export function mountForgless(host:HTMLElement,opt:SceneOptions):ForglessScene|n
  }
  function tick(ms:number){
   frame=0;if(disposed||document.hidden)return;
-  if(ms-last>=29||orbitalDirty&&prefer.matches){
+  if(ms-last>=29||orbitalDirty&&paused){
    orbitalDirty=false;
    const dt=last?clamp((ms-last)/1000,.006,.083):.032;last=ms;
-   if(!prefer.matches&&!paused){time+=dt;parallaxX=THREE.MathUtils.lerp(parallaxX,aimX,1-Math.exp(-dt*5.8));parallaxY=THREE.MathUtils.lerp(parallaxY,aimY,1-Math.exp(-dt*5.8));}
-   progress=prefer.matches?1:Math.min(1,progress+dt*1.6);
-   zoomSeen=prefer.matches?zoom:THREE.MathUtils.lerp(zoomSeen,zoom,1-Math.exp(-dt*10));
+   if(!paused){time+=dt;parallaxX=THREE.MathUtils.lerp(parallaxX,aimX,1-Math.exp(-dt*5.8));parallaxY=THREE.MathUtils.lerp(parallaxY,aimY,1-Math.exp(-dt*5.8));}
+   progress=paused?1:Math.min(1,progress+dt*1.6);
+   zoomSeen=paused?zoom:THREE.MathUtils.lerp(zoomSeen,zoom,1-Math.exp(-dt*10));
    if(Math.abs(zoomSeen-zoom)<.001)zoomSeen=zoom;draw();
   }
   queue();
  }
- function queue(){if(!frame&&!disposed&&!document.hidden&&(!paused&&!prefer.matches||progress<1||orbitalDirty||Math.abs(zoomSeen-zoom)>.001))frame=requestAnimationFrame(tick)}
- function update(){if(prefer.matches){progress=1;zoomSeen=zoom}draw();queue()}
+ function queue(){if(!frame&&!disposed&&!document.hidden&&(!paused||progress<1||orbitalDirty||Math.abs(zoomSeen-zoom)>.001))frame=requestAnimationFrame(tick)}
+ function update(){if(paused){progress=1;zoomSeen=zoom}draw();queue()}
  function vis(){if(document.hidden){if(frame)cancelAnimationFrame(frame);frame=0;last=0}else update()}
- const ro=new ResizeObserver(size);ro.observe(host);document.addEventListener('visibilitychange',vis);prefer.addEventListener('change',update);canvas.addEventListener('webglcontextlost',lost);
+ const ro=new ResizeObserver(size);ro.observe(host);document.addEventListener('visibilitychange',vis);canvas.addEventListener('webglcontextlost',lost);
  function lost(){if(disposed)return;dispose();opt.onLost()}
  function dispose(){
-  if(disposed)return;disposed=true;ro.disconnect();if(frame)cancelAnimationFrame(frame);document.removeEventListener('visibilitychange',vis);prefer.removeEventListener('change',update);canvas.removeEventListener('webglcontextlost',lost);
+  if(disposed)return;disposed=true;ro.disconnect();if(frame)cancelAnimationFrame(frame);document.removeEventListener('visibilitychange',vis);canvas.removeEventListener('webglcontextlost',lost);
   const geometries=new Set<THREE.BufferGeometry>(),materials=new Set<THREE.Material>();
   scene.traverse(o=>{const m=o as THREE.Mesh;if(m.geometry)geometries.add(m.geometry);if(m.material){const ms=Array.isArray(m.material)?m.material:[m.material];ms.forEach(a=>materials.add(a));}});
   geometries.forEach(g=>g.dispose());materials.forEach(m=>m.dispose());gpuTextures.forEach(t=>t.dispose());renderer.dispose();canvas.remove();
@@ -444,6 +444,6 @@ export function mountForgless(host:HTMLElement,opt:SceneOptions):ForglessScene|n
    zoom=state.zoom;zoomSeen=zoom;yaw=state.yaw;tilt=state.tilt;orientation.set(...state.q);safeScene=null;
    if(r!=='map')visual=r;arrived=null;progress=0;coords();update()
  },setZoom(x){zoom=clamp(x,0,1);zoomSeen=zoom;update()},
- setOrbit(a,b,q){yaw=a;tilt=b;orientation.set(...q);orbitalDirty=true;queue()},setFocus(x){focus=x;draw()},setSelected(x){selected=x;draw()},setCover(id,url){const obj=tiles.get(id);if(obj&&!disposed)setTexture(obj,url);},setParallax(x,y){aimX=clamp(x,-1,1);aimY=clamp(y,-1,1);},setPaused(x){paused=x;if(paused&&progress>=1){zoomSeen=zoom;if(frame)cancelAnimationFrame(frame);frame=0;last=0;}update()},dispose};
+ setOrbit(a,b,q){yaw=a;tilt=b;orientation.set(...q);orbitalDirty=true;queue()},setFocus(x){focus=x;draw()},setSelected(x){selected=x;draw()},setCover(id,url){const obj=tiles.get(id);if(obj&&!disposed)setTexture(obj,url);},setParallax(x,y){aimX=clamp(x,-1,1);aimY=clamp(y,-1,1);},setPaused(x){paused=x;if(paused){progress=1;zoomSeen=zoom;if(frame)cancelAnimationFrame(frame);frame=0;last=0;}update()},dispose};
 }
 

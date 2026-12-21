@@ -9,12 +9,14 @@ function get<T extends Element=HTMLElement>(id:string):T{const x=document.getEle
 const track=get('track'),stage=get('stage'),deck=get('deck'),title=get('deck-title'),sky=get('sky'),back=get<HTMLButtonElement>('back'),pause=get<HTMLButtonElement>('pause'),hint=get('guide-hint'),announce=get('announcement'),mapButtons=[...document.querySelectorAll<HTMLButtonElement>('[data-portal]')],itemButtons=[...document.querySelectorAll<HTMLButtonElement>('[data-select]')];
 const artSession=new Map<string,string>();
 const zOut=get<HTMLButtonElement>('zoom-out'),zIn=get<HTMLButtonElement>('zoom-in');
-const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+const motionKey='forgless.motionPaused';
+function savedPause(){try{return localStorage.getItem(motionKey)==='true'}catch{return false}}
+function savePause(paused:boolean){try{localStorage.setItem(motionKey,String(paused))}catch{/* O controle funciona nesta página mesmo sem armazenamento. */}}
 const portalById=new Map(portals.map(p=>[p.id,p]));
 const elementById=new Map<string,HTMLElement>();for(const b of mapButtons)elementById.set(b.dataset.portal!,b);for(const b of document.querySelectorAll<HTMLButtonElement>('.route-node'))elementById.set(b.dataset.select!,b);
 const views=viewStore(),surface=get('orbit-surface'),orbitPad=get('orbit-pad'),orbitToggle=get<HTMLButtonElement>('orbit-toggle'),labelLeader=get<SVGSVGElement>('label-leaders'),directory=get<HTMLDetailsElement>('portal-directory');
 let trans=0,focused:string|null=null;
-let route:Route='map',lastPortal:PortalId='portal',zoom=.4,paused=reduced.matches,isWebgl=false,selected:string|null=null;
+let route:Route='map',lastPortal:PortalId='portal',zoom=.4,paused=savedPause(),isWebgl=false,selected:string|null=null;
 function sceneSafe(active:Route):Rect{
  const root=stage.getBoundingClientRect(),m=get('mast').getBoundingClientRect(),d=deck.getBoundingClientRect();
  const c=get('navigation-controls').getBoundingClientRect(), small=innerWidth<=700, h=root.height,w=root.width,pad=9;
@@ -62,7 +64,7 @@ function layoutLabels(marks:Mark[]):Rect{
  return safe;
 }
 const scene=mountForgless(sky,{items:catalog,onReady(){isWebgl=true;uiEngine();},onLost(){isWebgl=false;setFallbackPositions();uiEngine();stage.dataset.arrived=route;},onLabels:layoutLabels,readLobbyBoard,onArrived(r){stage.dataset.arrived=r;}});
-function uiEngine(){html.dataset.render=isWebgl?'webgl':'poster';get('render-label').textContent=isWebgl?'Campo em 3D':'Campo em 2D';pause.disabled=!isWebgl||reduced.matches;surface.hidden=!isWebgl;orbitToggle.hidden=!isWebgl;get('orbit-hint').hidden=!isWebgl;if(!isWebgl)setOrbitPad(false);pause.title=reduced.matches?'Movimento reduzido ativo no sistema.':isWebgl?'Pausar o movimento ambiente':'A prancha em 2D já é estática.'}
+function uiEngine(){html.dataset.render=isWebgl?'webgl':'poster';get('render-label').textContent=isWebgl?'Campo em 3D':'Campo em 2D';surface.hidden=!isWebgl;orbitToggle.hidden=!isWebgl;get('orbit-hint').hidden=!isWebgl;if(!isWebgl)setOrbitPad(false)}
 function setFallbackPositions(){
  const mobile=innerWidth<=700;
  const panel=get<SVGSVGElement>('route-drawing'), svgns='http://www.w3.org/2000/svg';
@@ -86,7 +88,7 @@ function setFallbackPositions(){
  layoutLabels(marks);
 }
 function showPause(){
- pause.setAttribute('aria-pressed',String(paused));get<SVGUseElement>('pause-glyph').setAttribute('href',paused?'#ico-play':'#ico-pause');get('pause-label').textContent=reduced.matches?'Estática':paused?'Retomar':'Pausar';scene?.setPaused(paused);html.dataset.paused=String(paused)
+ pause.setAttribute('aria-pressed',String(paused));get<SVGUseElement>('pause-glyph').setAttribute('href',paused?'#ico-play':'#ico-pause');get('pause-label').textContent=paused?'Retomar':'Pausar';pause.title=paused?'Retomar as animações do site':'Pausar as animações do site';html.dataset.paused=String(paused);if(paused){window.clearTimeout(trans);stage.dataset.busy='false';}scene?.setPaused(paused)
 }
 function zoomTo(value:number){
  zoom=Math.max(0,Math.min(1,value));views[route].zoom=zoom;
@@ -117,7 +119,7 @@ function settleMap(){
 function say(s:string){announce.textContent=s}
 function openRoute(id:PortalId,focus=true){
  const portal=portalById.get(id);if(!portal)return;
- lastPortal=id;setOrbitPad(false);cancelDrag();route=id;window.clearTimeout(trans);stage.dataset.busy=reduced.matches?'false':'true';if(!reduced.matches)trans=window.setTimeout(()=>stage.dataset.busy='false',280);html.dataset.route=id;deck.hidden=false;deck.inert=false;deck.scrollTop=0;back.hidden=false;placeInvite(id==='portal');
+ lastPortal=id;setOrbitPad(false);cancelDrag();route=id;window.clearTimeout(trans);stage.dataset.busy=paused?'false':'true';if(!paused)trans=window.setTimeout(()=>stage.dataset.busy='false',280);html.dataset.route=id;deck.hidden=false;deck.inert=false;deck.scrollTop=0;back.hidden=false;placeInvite(id==='portal');
  title.textContent=portal.name;stage.setAttribute('aria-label',portal.name);get('location-name').textContent=portal.name;get('portal-no').textContent=portal.index+' / '+portal.tag;
  for(const el of document.querySelectorAll<HTMLElement>('[data-panel]'))el.hidden=el.dataset.panel!==id;
  selected=null;scene?.setSelected(null);scene?.setFocus(null);scene?.setRoute(id,views[id]);paintView();if(!isWebgl){setFallbackPositions();stage.dataset.arrived=id;}
@@ -156,7 +158,7 @@ for(const [i,b] of mapButtons.entries()){
 for(const b of itemButtons){const id=b.dataset.select!;b.addEventListener('click',()=>activate(id));b.addEventListener('pointerenter',e=>{if(e.pointerType!=='touch')showFocus(id)});b.addEventListener('pointerleave',()=>{if(document.activeElement!==b)showFocus(null)});b.addEventListener('focus',()=>showFocus(id));b.addEventListener('blur',()=>showFocus(null));}
 get('brand').addEventListener('click',e=>{e.preventDefault();if(route==='map')recenter();else exitRoute()});
 back.addEventListener('click',()=>exitRoute());
-pause.addEventListener('click',()=>{paused=!paused;showPause();say(paused?'Movimento pausado.':'Movimento retomado.')});
+pause.addEventListener('click',()=>{paused=!paused;savePause(paused);showPause();say(paused?'Movimento pausado.':'Movimento retomado.')});
 zOut.addEventListener('click',()=>zoomTo(zoom-.20));zIn.addEventListener('click',()=>zoomTo(zoom+.20));get('zoom-reset').addEventListener('click',recenter);
 orbitToggle.addEventListener('click',()=>setOrbitPad(orbitPad.hidden===true));
 const steps={left:[-STEP,0],right:[STEP,0],up:[0,STEP],down:[0,-STEP]} as const;
@@ -192,7 +194,7 @@ stage.addEventListener('click',e=>{
  if(e.detail>0&&performance.now()<cancelClickUntil&&e.target instanceof Element&&(e.target===stage||e.target.closest('#orbit-surface,.portal-link,.route-node'))){e.preventDefault();e.stopImmediatePropagation();cancelClickUntil=0;}
 },true);
 stage.addEventListener('lostpointercapture',e=>{if(e.target===stage&&drag?.active&&drag.id===e.pointerId&&!stage.hasPointerCapture(e.pointerId)){cancelClickUntil=performance.now()+360;cancelDrag();}});
-stage.addEventListener('pointermove',e=>{if(!drag&&e.pointerType==='mouse'&&route==='map'&&!reduced.matches){const p=stage.getBoundingClientRect();scene?.setParallax((e.clientX-p.left)/p.width*2-1,(.5-(e.clientY-p.top)/p.height)*2)}},{passive:true});
+stage.addEventListener('pointermove',e=>{if(!drag&&e.pointerType==='mouse'&&route==='map'&&!paused){const p=stage.getBoundingClientRect();scene?.setParallax((e.clientX-p.left)/p.width*2-1,(.5-(e.clientY-p.top)/p.height)*2)}},{passive:true});
 stage.addEventListener('pointerleave',()=>scene?.setParallax(0,0),{passive:true});
 stage.addEventListener('wheel',e=>{
  if(e.ctrlKey||e.metaKey||!e.deltaY||Math.abs(e.deltaX)>Math.abs(e.deltaY)||e.target instanceof Element&&e.target.closest('.deck,.controls,.mast,.orbit-pad'))return;
@@ -208,7 +210,7 @@ window.addEventListener('keydown',e=>{
  if(e.target instanceof HTMLElement&&(e.target.matches('input,textarea,select,video')||e.target.isContentEditable))return;
  if(e.key==='+'||e.key==='='){e.preventDefault();zoomTo(zoom+.2)} else if(e.key==='-'){e.preventDefault();zoomTo(zoom-.2)}
 });
-reduced.addEventListener('change',e=>{if(e.matches)paused=true;uiEngine();showPause()});
+
 window.addEventListener('pagehide',e=>{if(!e.persisted){scene?.dispose();for(const u of temporary)URL.revokeObjectURL(u)}});
 /* Clips use files the owner provides. The manifest is deliberately a classic
  browser script: no fetch, no CORS exception, and no writes from the page. */
