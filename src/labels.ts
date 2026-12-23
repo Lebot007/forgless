@@ -1,46 +1,37 @@
-export type Rect={left:number;top:number;right:number;bottom:number};
-export type Mark={id:string;x:number;y:number;depth:number;seen:boolean;card?:Rect;reserved?:Rect};
-export type Metric={id:string;w:number;h:number;priority:number};
-export type Place={id:string;x:number;y:number;box:Rect;direct:boolean;fallback:boolean};
-const clamp=(x:number,lo:number,hi:number)=>Math.min(hi,Math.max(lo,x));
-export function boxAt(x:number,y:number,w:number,h:number):Rect{return{left:x-w/2,top:y-h/2,right:x+w/2,bottom:y+h/2}}
-export function intersects(a:Rect,b:Rect,gap=0){return a.left<b.right+gap&&a.right+gap>b.left&&a.top<b.bottom+gap&&a.bottom+gap>b.top}
-export function inside(a:Rect,b:Rect){return a.left>=b.left&&a.top>=b.top&&a.right<=b.right&&a.bottom<=b.bottom}
-const nodes=(m:Mark,g:Metric)=>m.card?[
- [m.x,m.card.bottom+g.h/2+8],[m.x,m.card.top-g.h/2-8],
- [m.card.right+g.w/2+8,m.y],[m.card.left-g.w/2-8,m.y],
- [m.x-34,m.card.bottom+g.h/2+8],[m.x+34,m.card.bottom+g.h/2+8],
-]:[[m.x,m.y],[m.x,m.y-42],[m.x,m.y+42],[m.x-49,m.y],[m.x+49,m.y]];
-export function layOut(marks:Mark[],metrics:Metric[],safe:Rect,map:boolean){
- const placed:Place[]=[];
- const width=safe.right-safe.left,height=safe.bottom-safe.top;
- const ordered=metrics.slice().sort((a,b)=>b.priority-a.priority||
-  (marks.find(x=>x.id===a.id)?.depth??1000)-(marks.find(x=>x.id===b.id)?.depth??1000)||a.id.localeCompare(b.id));
- for(const g of ordered){
-  const m=marks.find(x=>x.id===g.id);if(!m||g.h>height||g.w>width)continue;
-  const priority=g.priority>=30;
-  const hiddenByNearer=!!m.card&&marks.some(o=>o.id!==m.id&&o.card&&o.seen&&o.depth+.08<m.depth&&inside(boxAt(m.x,m.y,2,2),o.card));
-  if(!map&&!priority&&(!m.seen||hiddenByNearer))continue;
-  const variants=nodes(m,g);
-  const grid: number[][]=[];
-  for(let v=0;v<6;v++)for(let u=0;u<7;u++)grid.push([safe.left+g.w/2+(width-g.w)*u/6,safe.top+g.h/2+(height-g.h)*v/5]);
-  grid.sort(([x,y],[x2,y2])=>Math.hypot(x-m.x,y-m.y)-Math.hypot(x2-m.x,y2-m.y));
-  if(map||priority)variants.push(...grid);
-  let answer:Place|undefined;
-  for(let pass=0;pass<2&&!answer;pass++){
-   // Lower-priority labels never cover someone else's visible art just to
-   // keep a label on the canvas; an accessible catalog remains in the panel.
-   if(pass&&!map&&!priority)break;
-   for(let k=0;k<variants.length;k++){
-    const [x0,y0]=variants[k],x=clamp(x0,safe.left+g.w/2,safe.right-g.w/2),
-      y=clamp(y0,safe.top+g.h/2,safe.bottom-g.h/2),box=boxAt(x,y,g.w,g.h);
-    if(!inside(box,safe)||placed.some(p=>intersects(p.box,box,8)))continue;
-    if(!pass&&marks.some(o=>o.card&&o.seen&&intersects(o.card,box,4)))continue;
-    // Exact touch/keyboard targets remain separate, regardless of depth.
-    answer={id:m.id,x,y,box,direct:k===0&&Math.abs(x-x0)<1&&Math.abs(y-y0)<1,fallback:k>=6};break;
-   }
+import {clamp,type Rect} from './rig';
+
+export interface Tag{w:number;h:number;side:number;dx:number;dy:number;placed:boolean}
+export const makeTag=():Tag=>({w:0,h:0,side:-1,dx:0,dy:0,placed:false});
+const SIDES=[[1,0],[-1,0],[0,1],[0,-1]] as const;
+const overlap=(a:Rect,b:Rect,gap:number)=>Math.max(0,Math.min(a.right,b.right)-Math.max(a.left,b.left)+gap)*Math.max(0,Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top)+gap);
+const box=(x:number,y:number,w:number,h:number):Rect=>({left:x-w/2,top:y-h/2,right:x+w/2,bottom:y+h/2});
+
+/**
+ * Escolhe onde cada rótulo fica em volta da sua estrela. Nenhum rótulo sai da
+ * área livre nem cobre outro; trocar de lado custa caro, para não ficar pulando.
+ */
+export function arrange(stars:readonly {x:number;y:number}[],tags:readonly Tag[],safe:Rect,center:{x:number;y:number},gaps:readonly number[]){
+ const taken:Rect[]=[],heart=.17*Math.min(safe.right-safe.left,safe.bottom-safe.top);
+ return tags.map((tag,i)=>{
+  const star=stars[i]!,gap=gaps[i]!,ax=clamp(star.x,safe.left,safe.right),ay=clamp(star.y,safe.top,safe.bottom);
+  const out=Math.hypot(ax-center.x,ay-center.y)||1,ox=(ax-center.x)/out,oy=(ay-center.y)/out;
+  let best={cost:Infinity,x:ax,y:ay,side:0};
+  const consider=(x0:number,y0:number,side:number,extra:number)=>{
+   const x=clamp(x0,safe.left+tag.w/2,safe.right-tag.w/2),y=clamp(y0,safe.top+tag.h/2,safe.bottom-tag.h/2),area=box(x,y,tag.w,tag.h);
+   let cost=extra+Math.hypot(x-x0,y-y0)*1.6;
+   for(const other of taken){const hit=overlap(area,other,8);if(hit>0)cost+=900+hit*.4;}
+   for(const [j,s] of stars.entries())if(j!==i&&s.x>area.left-14&&s.x<area.right+14&&s.y>area.top-14&&s.y<area.bottom+14)cost+=130;
+   // O núcleo da galáxia fica livre sempre que houver outro lugar.
+   const dx=Math.max(area.left-center.x,0,center.x-area.right),dy=Math.max(area.top-center.y,0,center.y-area.bottom);cost+=120*clamp(1-Math.hypot(dx,dy)/heart,0,1);
+   if(cost<best.cost)best={cost,x,y,side};
+  };
+  for(const [s,[sx,sy]] of SIDES.entries()){
+   const x=ax+sx*(gap+tag.w/2),y=ay+sy*(gap+tag.h/2),base=46*(1-(sx*ox+sy*oy))+(sy?16:0)+(tag.side>=0&&s!==tag.side?26:0);
+   consider(x,y,s,base);
+   // Alternativas deslocadas, usadas só quando as quatro posições diretas estão ocupadas.
+   for(const k of [-2,-1,1,2])consider(x+(sy?k*tag.w*.55:0),y+(sx?k*(tag.h+10):0),s,base+260+90*Math.abs(k));
   }
-  if(answer)placed.push(answer);
- }
- return placed;
+  tag.side=best.side;taken.push(box(best.x,best.y,tag.w,tag.h));
+  return{x:best.x,y:best.y};
+ });
 }

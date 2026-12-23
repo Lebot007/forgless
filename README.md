@@ -1,21 +1,56 @@
-﻿# FORGLESS · 2.0 · edição pessoal offline
+# Forgless
 
-Esta é a edição pessoal offline, com oito imagens (seis de jogos, incluindo a imagem Roblox enviada pelo usuário, e dois pôsteres oficiais). Os dois cartazes ficam com seus bytes intactos em um único arquivo local. Não publique nem redistribua esta cópia ou suas capturas: os direitos dos materiais continuam com seus titulares.
+Site da galera do Forgless: uma galáxia em 3D em que cada estrela-portal abre uma parte do grupo.
 
-## Como testar
-Extraia `Forgless/2.0/` ou acesse a pasta instalada e abra `index.html` com duplo clique. A galáxia funciona offline. O convite de Discord somente surge depois de ativar a estrela **Portal Forgless**; uma segunda ação de clique abre o Discord na web. Nenhum convite, site ou conta é modificado por navegar pelo mapa. O convite é a única saída externa criada pela interface do Forgless. O player integrado do YouTube conserva seus próprios controles, marca e links. Todas as referências e créditos externos estão no arquivo local FONTES-E-ARTES.md.
+**No ar:** https://lebot007.github.io/forgless/
 
-**Para assistir aos clipes no Windows:** execute `ABRIR-FORGLESS.cmd` com o Node.js disponível. Ele abre um endereço `127.0.0.1` somente no seu computador, sem instalar um serviço ou pedir login. Feche a janela do lançador quando terminar. O navegador acessa o YouTube apenas quando você carrega um clipe; não é preciso fazer login nos sete vídeos conforme a validação desta edição. Ao abrir `index.html` diretamente, o mapa e os clipes locais continuam disponíveis, mas os sete vídeos integrados pedem o lançador, porque a abertura como arquivo não envia a origem exigida pelo player. O conteúdo do YouTube depende de internet e das permissões mantidas pelo dono dos vídeos.
+| Portal | O que tem |
+| --- | --- |
+| Portal Forgless | Convite para o servidor no Discord |
+| Clipes da Galera | Vídeos do grupo, tocados na própria página |
+| Lobby de Jogos | Jogos em um carrossel 3D que gira em volta da galáxia |
+| Cine Forgless | Filmes, séries e animes que a galera viu junto |
 
-- **Mover a câmera:** arraste com o mouse ou um dedo na galáxia ou em um portal. A direção usa os eixos locais da câmera e passa pelos polos sem travar; a câmera pode ficar de cabeça para baixo. Use **Recentrar** para voltar. **Girar** abre setas para quem prefere botões; também dá para focar a cena com Tab e usar setas, ou Shift+Setas para um ajuste menor.
-- **Zoom:** roda à frente aproxima; roda atrás afasta. Os botões + e − também funcionam. Rolar o painel não mexe na cena. Cada vista guarda câmera/zoom até fechar ou recarregar, e Escape ou **Voltar ao mapa** retorna à vista guardada.
-- **Rótulos:** no Lobby 3D, cada jogo tem uma área própria para imagem e nome. A faixa central protege a esfera durante toda a órbita; os conectores permanecem visíveis fora das áreas de leitura. Mapa e Cine mantêm seu posicionamento adaptativo.
-- **Clipes:** o portal mostra sete vídeos na ordem indicada, com os títulos confirmados no YouTube. Abra pelo lançador e selecione **Carregar**; depois pressione **Reproduzir** dentro do player. O Forgless não redireciona para o YouTube. Só um player fica aberto por vez. Em **Adicionar clipe local**, pré-visualize um arquivo próprio e baixe o manifesto local se quiser conservá-lo. Isso não altera a lista de sete vídeos nem envia arquivos.
-- **Cine:** apenas *Krampus: O Terror do Natal* (2015) e *Obsession* (2026 comercial, 2025 em festival). Os dois cartazes aparecem offline sem recorte. Krampus usa o cartaz teatral internacional que a distribuidora checa CinemArt publica para download; Obsession usa o cartaz hospedado pela Focus Features. Os créditos e endereços oficiais ficam no documento local.
-- **Fallback:** WebGL indisponível substitui a cena por SVG em 2D, sem fingir que há órbita. Sem JavaScript ficam título, mapa estático e lista de obras, sem CTA do Discord. Redução de movimento fixa o ambiente e deixa as interações manuais.
+## Como usar
 
-## Fontes e reprodução
-As fontes do TypeScript, CSS, HTML, shaders, catálogo e licenças estão junto ao `index.html`. Com Node 24, execute `npm ci` e `npm run build`. O relatório de QA descreve a emulação, medidas e limitações. Consulte `FONTES-E-ARTES.md` para origem e uso de cada ativo.
+- **Girar:** arraste com o mouse ou o dedo. No teclado, use as setas.
+- **Zoom:** roda do mouse, pinça ou os botões `+` e `−`.
+- **Lobby e Cine:** arraste o anel, clique em uma carta ou use as setas.
+- **Voltar:** botão da página, `Esc` ou o voltar do celular. O mapa volta como você deixou.
+- **Pausar:** para todas as animações e fica guardado para a próxima visita. É o único controle de movimento: o site anima mesmo quando o sistema pede menos movimento.
 
-## Revisão do Lobby 3D (21/12)
-A correção de órbita está documentada em qa/hotfix-3d/REVISAO.md. A troca posterior do PNG do Roblox, sem nova alteração de órbita, está em qa/hotfix-3d/TROCA-IMAGEM.md. Os demais relatórios e capturas de qa/ documentam a entrega anterior. Para empacotar a build já validada, execute: python scripts/zip-local.py CAMINHO-DO-ZIP (escolha um arquivo fora da pasta 2.0).
+## Abrir no computador
+
+Baixe o projeto e abra o `index.html` com dois cliques; tudo funciona sem internet, menos os vídeos do YouTube. Para assistir aos clipes, abra o `ABRIR-FORGLESS.cmd` (precisa do Node.js).
+
+## Trocar o conteúdo
+
+| Para mudar | Edite | Precisa reconstruir? |
+| --- | --- | --- |
+| Clipes do YouTube | lista no começo de `clipes.youtube.js` | Não |
+| Clipes em arquivo | `clipes.manifesto.js` e a pasta `clipes/` | Não |
+| Jogos e filmes | `media/catalogo.json` | Sim |
+
+As artes de jogos seguem um padrão: WebP, 16:9, até 960 × 540 e 140 KB. Os cartazes ficam em 2:3. O carrossel se ajusta sozinho à quantidade de itens.
+
+## Desenvolvimento
+
+```
+npm ci
+npm run build    # confere os tipos e gera o index.html
+npm test         # uso real do site e 16 tamanhos de tela (usa o Microsoft Edge)
+```
+
+| Pasta ou arquivo | Função |
+| --- | --- |
+| `src/galaxy/` | A galáxia: gás, poeira, estrelas, orbes e portal, em WebGL 2 |
+| `src/director.ts` | Câmera, entrada, saída e transições |
+| `src/ring.ts` | Carrossel 3D do Lobby e do Cine |
+| `src/labels.ts` | Posição dos rótulos, sem sobreposição |
+| `src/app.ts` | Painel, teclado, pausa, histórico e clipes |
+| `assets/galaxia/` | Mapas da galáxia, gerados por `npm run galaxia` |
+| `assets/capa.jpg` | Imagem que aparece ao compartilhar o link, gerada por `npm run fotos` |
+
+A qualidade gráfica se ajusta sozinha ao aparelho. Sem WebGL, o site mostra uma foto da galáxia e tudo continua clicável.
+
+Origem e direitos das imagens: [FONTES-E-ARTES.md](FONTES-E-ARTES.md).

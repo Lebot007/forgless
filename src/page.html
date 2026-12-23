@@ -1,51 +1,56 @@
 <!doctype html>
-<html lang="pt-BR" data-js="no" data-render="poster" data-route="map"><head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0a0810"><meta name="description" content="Mapa de navegação do Forgless. Jogos, clipes e o que vimos juntos."><title>FORGLESS・Mapa</title>
+<html lang="pt-BR" data-js="no" data-render="wait" data-route="map"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#06050c">
+<title>Forgless</title><meta name="description" content="O ponto de encontro da galera: jogos, clipes e sessões de cinema em uma galáxia só.">
+<meta property="og:type" content="website"><meta property="og:site_name" content="Forgless"><meta property="og:title" content="Forgless"><meta property="og:description" content="O ponto de encontro da galera: jogos, clipes e sessões de cinema em uma galáxia só."><meta property="og:url" content="https://lebot007.github.io/forgless/"><meta property="og:image" content="https://lebot007.github.io/forgless/assets/capa.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230f0b19'/%3E%3Cpath d='M7 8h18l-3 4H12v4h7l-3 4h-4v5H7z' fill='%23f0e9f6'/%3E%3C/svg%3E">
 <style>/*CSS*/</style><link rel="stylesheet" href="./clipes.youtube.css"></head>
 <body>
-<a href="#portals" class="skip">Ir aos quatro portais</a>
-<div id="track" class="track" tabindex="-1">
+<a href="#portals" class="skip">Ir para os portais</a>
 <main id="stage" class="stage">
-<div class="field" id="field" aria-hidden="true"><div id="poster" class="poster"><!--MAP_SVG--></div><div id="sky" class="sky"></div><svg id="route-drawing" class="route-drawing" viewBox="0 0 1000 1000" preserveAspectRatio="none" aria-hidden="true"></svg></div>
-<header class="mast" id="mast"><a href="#mapa" id="brand" class="wordmark" aria-label="Forgless, voltar ao mapa"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M6 9h29l-4 5H14v5h12l-4 5h-8v8H6z" fill="currentColor"/><path d="M30 22v5m-2.5-2.5h5" stroke="currentColor" fill="none"/></svg><span>FORGLESS</span></a><div class="mast-status"><i></i><span id="location-name">Mapa / Forgless</span></div><button type="button" class="plain quiet back" id="back" hidden><svg aria-hidden="true"><use href="#ico-back"/></svg><span>Voltar ao mapa</span></button></header>
-<div class="dial" aria-hidden="true"><span>F / 01</span><i></i></div>
-<div class="orbit-surface" id="orbit-surface" tabindex="0" hidden aria-label="Órbita 3D. Arraste para girar ou use as setas quando estiver focada; Shift com seta para ajuste fino." aria-describedby="orbit-hint"></div><svg id="label-leaders" aria-hidden="true"></svg><nav class="portals" id="portals" aria-label="Quatro portais do Forgless"><!--PORTALS--></nav><details id="portal-directory" class="portal-directory" hidden><summary>Lista de portais</summary><div><!--DIRECTORY--></div></details>
-<!--ROUTE_NODES-->
-<aside id="deck" class="deck" tabindex="-1" aria-labelledby="deck-title" hidden inert>
-<div class="deck-intro"><p class="kicker" id="portal-no">01 / Portal</p><h1 id="deck-title" tabindex="-1">Portal Forgless</h1></div>
-<section class="route-panel" id="panel-portal" data-panel="portal" hidden>
-<div class="destination"><svg viewBox="0 0 42 42" aria-hidden="true"><circle cx="21" cy="21" r="17"/><circle cx="21" cy="21" r="9" stroke-dasharray="1 3"/><path d="M12 21h18m-6-6 6 6-6 6"/></svg><div><span class="section-tag">Ponto de encontro</span><p>Jogos, sessões de cinema e conversas no mesmo servidor.</p></div></div>
-<dl class="info-line"><dt>Destino</dt><dd>Discord</dd></dl>
-<div id="invite-slot"></div>
-<p class="small">Abre o convite em outra aba. A entrada acontece no Discord.</p>
+<div class="space" aria-hidden="true"><img id="poster" class="poster" alt="" src="<!--POSTER-->"><div id="sky" class="sky"></div></div>
+<div id="orbit-surface" class="surface" tabindex="0" role="application" aria-label="Galáxia em 3D" aria-describedby="surface-help"></div>
+<p id="surface-help" class="sr">Arraste para girar. No teclado, use as setas para girar, mais e menos para o zoom e Home para voltar à posição inicial.</p>
+<svg id="label-leaders" class="leaders" aria-hidden="true"></svg>
+<nav id="portals" class="portals" aria-label="Portais do Forgless"><!--PORTALS--></nav>
+<div id="ring-lobby" class="ring" role="group" aria-label="Jogos do lobby" hidden><!--LOBBY_CARDS--></div>
+<div id="ring-cine" class="ring ring-cine" role="group" aria-label="Títulos do Cine" hidden><!--CINE_CARDS--></div>
+<section id="theater" class="theater" aria-label="Tela dos clipes" hidden><div class="screen" id="screen"></div></section>
+<header class="mast" id="mast"><a href="#mapa" id="brand" class="brand" aria-label="Forgless, voltar ao mapa"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M6 9h29l-4 5H14v5h12l-4 5h-8v8H6z"/></svg><span>FORGLESS</span></a><div class="mast-actions"><button type="button" id="pause" class="chip" aria-pressed="false"><svg aria-hidden="true"><use id="pause-glyph" href="#ico-pause"/></svg><span id="pause-label">Pausar</span></button><button type="button" id="back" class="chip" aria-label="Voltar ao mapa" hidden><svg aria-hidden="true"><use href="#ico-back"/></svg><span>Voltar<span class="wide"> ao mapa</span></span></button></div></header>
+<p id="hint" class="hint">Arraste para girar a galáxia e escolha uma estrela.</p>
+<div class="controls" id="controls" role="group" aria-label="Câmera"><div class="orbit-pad" id="orbit-pad" role="group" aria-label="Girar a galáxia" hidden><button data-orbit="left" aria-label="Girar para a esquerda" type="button"><svg aria-hidden="true"><use href="#ico-left"/></svg></button><button data-orbit="up" aria-label="Inclinar para cima" type="button"><svg aria-hidden="true"><use href="#ico-up"/></svg></button><button data-orbit="down" aria-label="Inclinar para baixo" type="button"><svg aria-hidden="true"><use href="#ico-down"/></svg></button><button data-orbit="right" aria-label="Girar para a direita" type="button"><svg aria-hidden="true"><use href="#ico-right"/></svg></button></div><button type="button" id="orbit-toggle" aria-expanded="false" aria-controls="orbit-pad" aria-label="Mostrar setas para girar" title="Girar com setas"><svg aria-hidden="true"><use href="#ico-orbit"/></svg></button><button type="button" id="zoom-out" aria-label="Afastar" title="Afastar"><svg aria-hidden="true"><use href="#ico-minus"/></svg></button><button type="button" id="zoom-reset" aria-label="Voltar à posição inicial" title="Voltar à posição inicial"><svg aria-hidden="true"><use href="#ico-reset"/></svg></button><button type="button" id="zoom-in" aria-label="Aproximar" title="Aproximar"><svg aria-hidden="true"><use href="#ico-plus"/></svg></button></div>
+<aside id="deck" class="deck" aria-labelledby="deck-title" hidden inert><div class="deck-scroll" id="deck-scroll">
+<h1 id="deck-title" tabindex="-1">Portal Forgless</h1>
+<section id="panel-portal" class="panel" data-panel="portal" hidden>
+<p class="lead">É no Discord que a galera se encontra para jogar, conversar e ver filme junto.</p>
+<div id="invite-slot" class="invite"></div>
+<p class="note">O convite abre em outra aba.</p>
 </section>
-<section class="route-panel" id="panel-clips" data-panel="clips" hidden>
-<div class="clips-integrados" id="clips-integrados" hidden>
-<p class="clip-embed-help" id="clips-internet" hidden>Carregue um clipe e pressione Reproduzir no player. Os vídeos precisam de internet.</p>
-<p class="clip-embed-help" id="clips-arquivo" hidden>Para assistir aqui mesmo, feche este arquivo e abra <code>ABRIR-FORGLESS.cmd</code>. O mapa e os arquivos locais continuam funcionando sem internet.</p>
-<div id="clips-integrados-lista" class="clip-grid" aria-label="Sete clipes da galera"></div>
-<p id="clips-integrados-status" class="sr" role="status"></p>
-</div>
-<div class="clip-empty" id="clip-empty"><svg aria-hidden="true"><use href="#ico-film"/></svg><h2>Sem clipes por enquanto.</h2><p>Quando um vídeo da galera entrar no arquivo, ele aparece aqui.</p></div>
+<section id="panel-clips" class="panel" data-panel="clips" hidden>
+<p class="lead">Escolha um clipe para passar na tela.</p>
+<div id="clips-integrados" hidden><div id="clips-integrados-lista" class="list" role="group" aria-label="Clipes da galera"></div><p id="clips-integrados-status" class="sr" role="status"></p></div>
+<div id="clip-empty" class="empty"><h2>Nenhum clipe por enquanto</h2><p>Quando a galera mandar um vídeo, ele aparece aqui.</p></div>
 <div id="clip-grid" class="clip-grid"></div>
-<details class="clip-edit"><summary>Adicionar clipe local <span aria-hidden="true">+</span></summary>
-<p class="small">Prévia só nesta sessão. Para conservar, baixe o manifesto e copie seus arquivos para a pasta <code>clipes</code>. Nada é enviado para ninguém.</p>
+<details id="clip-edit" class="fold" hidden><summary>Adicionar clipe do computador</summary>
+<p class="note">A prévia dura até você fechar a página, e nada é enviado. Para guardar, baixe a lista e copie os arquivos para a pasta <b>clipes</b>.</p>
 <form id="clip-form"><label>Título<input name="title" maxlength="90" required></label><label>Vídeo<input name="video" type="file" accept="video/mp4,video/webm,video/ogg,.mp4,.webm,.ogv" required></label><label>Capa (opcional)<input name="cover" type="file" accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp"></label><button type="submit" class="primary">Adicionar à prévia</button></form>
-<button type="button" id="manifest" class="plain manifest">Baixar manifesto</button>
-<p id="clip-feedback" class="small" role="status"></p></details>
+<button type="button" id="manifest" class="chip">Baixar lista de clipes</button>
+<p id="clip-feedback" class="note" role="status"></p></details>
 </section>
-<section class="route-panel" id="panel-lobby" data-panel="lobby" hidden><p>Jogos de que a galera gosta ou tem interesse. Escolha um ramo para ver cada jogo.</p><div id="lobby-focus" class="detail"></div><span class="route-section-label">Navegar pela árvore</span><div id="lobby-list" class="route-list"><!--LOBBY_LIST--></div><details class="credits"><summary>Artes e créditos</summary><p>O Forgless é um projeto independente. Alguns nós usam placas tipográficas porque a licença de reprodução da arte ou marca não foi confirmada.</p><!--EPIC_NOTICE--></details></section>
-<section class="route-panel" id="panel-cine" data-panel="cine" hidden><p>Filmes, séries e animes que vimos juntos. Só entram títulos confirmados pela galera.</p><div id="cine-focus" class="detail"></div><span class="route-section-label">Títulos do acervo</span><div id="cine-list" class="route-list"><!--CINE_LIST--></div><p class="small" id="cine-art-note">Cartazes oficiais disponibilizados nesta cópia pessoal offline. Consulte FONTES-E-ARTES.md para créditos; não redistribua este material.</p></section>
-</aside>
-<p id="orbit-hint" class="orbit-hint" hidden>Arraste para orbitar em 3D</p>
-<div class="controls" id="navigation-controls"><button type="button" id="orbit-toggle" class="plain" title="Abrir controles da órbita em 3D" aria-expanded="false" aria-controls="orbit-pad" hidden><span>Girar</span></button><button type="button" id="pause" class="plain pause" aria-pressed="false" title="Pausar o movimento ambiente"><svg aria-hidden="true"><use id="pause-glyph" href="#ico-pause"/></svg><span id="pause-label">Pausar</span></button>
-<div class="zoom-controls" aria-label="Controles de zoom"><button class="plain icon-button" type="button" id="zoom-out" aria-label="Afastar" title="Afastar">−</button><button class="plain icon-button" type="button" id="zoom-reset" aria-label="Recentrar câmera e zoom" title="Recentrar"><svg aria-hidden="true"><use href="#ico-reset"/></svg></button><button class="plain icon-button" type="button" id="zoom-in" aria-label="Aproximar" title="Aproximar">+</button></div>
-</div>
-<div class="orbit-pad" id="orbit-pad" role="group" aria-label="Direções da órbita" hidden><button class="plain" data-orbit="left" aria-label="Girar para a esquerda" type="button">←</button><button class="plain" data-orbit="up" aria-label="Girar para cima" type="button">↑</button><button class="plain" data-orbit="down" aria-label="Girar para baixo" type="button">↓</button><button class="plain" data-orbit="right" aria-label="Girar para a direita" type="button">→</button></div>
-<footer class="field-foot"><span class="foot-label">NAVEGAÇÃO / 04 PORTAIS</span><p id="guide-hint">Escolha uma estrela para entrar.</p><span class="offline-label" id="render-label">Campo em 2D</span></footer>
-</main><div class="track-spacer" aria-hidden="true"></div></div>
-<noscript><div class="static-note"><p>JavaScript está desativado. O mapa em 2D e os títulos estão disponíveis. Ative JavaScript para escolher portais.</p><!--NOJS_LIST--></div></noscript>
+<section id="panel-lobby" class="panel" data-panel="lobby" hidden>
+<p class="lead">Gire o anel e veja o que a galera joga ou quer jogar.</p>
+<div class="picked"><div id="lobby-focus" class="picked-text"></div><div class="steps" role="group" aria-label="Trocar de jogo"><button type="button" data-step="-1" aria-label="Jogo anterior"><svg aria-hidden="true"><use href="#ico-left"/></svg></button><button type="button" data-step="1" aria-label="Próximo jogo"><svg aria-hidden="true"><use href="#ico-right"/></svg></button></div></div>
+<div id="lobby-list" class="list" role="group" aria-label="Todos os jogos"><!--LOBBY_LIST--></div>
+<details class="fold"><summary>Artes e créditos</summary><p>O Forgless é um projeto independente. Marcas e imagens pertencem aos seus donos.</p><!--NOTICES--></details>
+</section>
+<section id="panel-cine" class="panel" data-panel="cine" hidden>
+<p class="lead">Filmes, séries e animes que a galera viu junto.</p>
+<div class="picked"><div id="cine-focus" class="picked-text"></div><div class="steps" role="group" aria-label="Trocar de título"><button type="button" data-step="-1" aria-label="Título anterior"><svg aria-hidden="true"><use href="#ico-left"/></svg></button><button type="button" data-step="1" aria-label="Próximo título"><svg aria-hidden="true"><use href="#ico-right"/></svg></button></div></div>
+<div id="cine-list" class="list" role="group" aria-label="Todos os títulos"><!--CINE_LIST--></div>
+</section>
+</div></aside>
+</main>
+<noscript><div class="static-note"><p>Ative o JavaScript para abrir os portais.</p><!--NOJS_LIST--></div></noscript>
 <p class="sr" id="announcement" aria-live="polite"></p>
 <!--ICONS-->
 <script src="./media/posteres-pessoais.js"></script>

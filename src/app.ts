@@ -1,255 +1,226 @@
-import {layout,mountForgless} from './scene';
-import {viewStore,defaultView,nudge,DRAG_SLOP,STEP} from './orbit';
-import {layOut,type Mark,type Rect,type Metric} from './labels';
-import {centerLabel,type Board} from './room-grid';
+import {direct,REST_ZOOM} from './director';
+import {gestures} from './gesture';
 import {portals,type CatalogItem,type Clip,type PortalId,type Route} from './model';
+import {Ring,type Shape} from './ring';
+import type {Rect} from './rig';
+
 declare const __CATALOG__:CatalogItem[];
-const catalog=__CATALOG__.map(item=>({...item,art:item.art??(item.posterPessoal?window.FORGLESS_POSTERES_PESSOAIS?.[item.posterPessoal]:undefined)})),html=document.documentElement;
-function get<T extends Element=HTMLElement>(id:string):T{const x=document.getElementById(id);if(!x)throw new Error('Elemento ausente '+id);return x as unknown as T}
-const track=get('track'),stage=get('stage'),deck=get('deck'),title=get('deck-title'),sky=get('sky'),back=get<HTMLButtonElement>('back'),pause=get<HTMLButtonElement>('pause'),hint=get('guide-hint'),announce=get('announcement'),mapButtons=[...document.querySelectorAll<HTMLButtonElement>('[data-portal]')],itemButtons=[...document.querySelectorAll<HTMLButtonElement>('[data-select]')];
-const artSession=new Map<string,string>();
-const zOut=get<HTMLButtonElement>('zoom-out'),zIn=get<HTMLButtonElement>('zoom-in');
-const motionKey='forgless.motionPaused';
-function savedPause(){try{return localStorage.getItem(motionKey)==='true'}catch{return false}}
-function savePause(paused:boolean){try{localStorage.setItem(motionKey,String(paused))}catch{/* O controle funciona nesta página mesmo sem armazenamento. */}}
-const portalById=new Map(portals.map(p=>[p.id,p]));
-const elementById=new Map<string,HTMLElement>();for(const b of mapButtons)elementById.set(b.dataset.portal!,b);for(const b of document.querySelectorAll<HTMLButtonElement>('.route-node'))elementById.set(b.dataset.select!,b);
-const views=viewStore(),surface=get('orbit-surface'),orbitPad=get('orbit-pad'),orbitToggle=get<HTMLButtonElement>('orbit-toggle'),labelLeader=get<SVGSVGElement>('label-leaders'),directory=get<HTMLDetailsElement>('portal-directory');
-let trans=0,focused:string|null=null;
-let route:Route='map',lastPortal:PortalId='portal',zoom=.4,paused=savedPause(),isWebgl=false,selected:string|null=null;
-function sceneSafe(active:Route):Rect{
- const root=stage.getBoundingClientRect(),m=get('mast').getBoundingClientRect(),d=deck.getBoundingClientRect();
- const c=get('navigation-controls').getBoundingClientRect(), small=innerWidth<=700, h=root.height,w=root.width,pad=9;
- const safe:Rect={left:pad,top:m.bottom-root.top+7,right:w-pad,bottom:h-17};
- const guide=get('orbit-hint').getBoundingClientRect();
- if(small&&guide.height>0&&guide.top-root.top<h*.31)safe.top=Math.max(safe.top,guide.bottom-root.top+8);
- if(active==='map'){safe.bottom=Math.min(safe.bottom,c.height?c.top-root.top-31:h-35);}
- else if(small){safe.bottom=Math.min(safe.bottom,d.top-root.top-9);}
- else{safe.right=Math.min(safe.right,d.left-root.left-10);safe.bottom=Math.min(safe.bottom,c.height?c.top-root.top-8:h-24);}
- return safe;
-}
-function labelsFor(active:Route){
- return active==='map'?mapButtons:active==='lobby'||active==='cine'?[...document.querySelectorAll<HTMLButtonElement>('[data-nodes="'+active+'"] button')]:[];
-}
-function labelMetrics(list:HTMLElement[]):Metric[]{
- return list.map(el=>{
-  const id=el.dataset.portal??el.dataset.select??'', active=el===document.activeElement;
-  return{id,w:el.offsetWidth+2,h:el.offsetHeight+2,priority:active?70:id===selected?55:id===focused?31:0};
- });
-}
-function readLobbyBoard():Board{
- return {safe:sceneSafe('lobby'),labels:labelMetrics(labelsFor('lobby')),compact:innerWidth<=700};
-}
-function layoutLabels(marks:Mark[]):Rect{
- const safe=sceneSafe(route),list=labelsFor(route),metrics=labelMetrics(list);
- const seats=route==='lobby'?marks.filter(m=>m.reserved):[];
- const places=seats.length?seats.map(m=>({id:m.id,...centerLabel(m.reserved!),box:m.reserved!,direct:true,fallback:false})):layOut(marks,metrics,safe,route==='map');
- const byId=new Map(places.map(o=>[o.id,o]));const lines:string[]=[];
- for(const el of list){
-  const id=el.dataset.portal??el.dataset.select??'', o=byId.get(id);
-  const off=String(!o);if(el.dataset.offscreen!==off)el.dataset.offscreen=off;
-  if(!o)continue;
-  const sx=o.x.toFixed(2)+'px',sy=o.y.toFixed(2)+'px';
-  if(el.style.getPropertyValue('--x')!==sx)el.style.setProperty('--x',sx);
-  if(el.style.getPropertyValue('--y')!==sy)el.style.setProperty('--y',sy);
-  el.dataset.placed='true';
-  const a=marks.find(x=>x.id===id);
-  if(a&&!o.direct&&(el===document.activeElement||id===selected||route==='map')&&a.x>safe.left&&a.x<safe.right&&a.y>safe.top&&a.y<safe.bottom){
-   lines.push('<path d="M'+a.x.toFixed(1)+' '+a.y.toFixed(1)+' L'+o.x.toFixed(1)+' '+o.y.toFixed(1)+'"/>');
-  }
- }
- if(labelLeader.innerHTML!==lines.join(''))labelLeader.innerHTML=lines.join('');
- const shouldDirectory=route==='map'&&list.length>places.length;
- if(directory.hidden!==!shouldDirectory){directory.hidden=!shouldDirectory;if(directory.hidden)directory.open=false;}
- return safe;
-}
-const scene=mountForgless(sky,{items:catalog,onReady(){isWebgl=true;uiEngine();},onLost(){isWebgl=false;setFallbackPositions();uiEngine();stage.dataset.arrived=route;},onLabels:layoutLabels,readLobbyBoard,onArrived(r){stage.dataset.arrived=r;}});
-function uiEngine(){html.dataset.render=isWebgl?'webgl':'poster';get('render-label').textContent=isWebgl?'Campo em 3D':'Campo em 2D';surface.hidden=!isWebgl;orbitToggle.hidden=!isWebgl;get('orbit-hint').hidden=!isWebgl;if(!isWebgl)setOrbitPad(false)}
-function setFallbackPositions(){
- const mobile=innerWidth<=700;
- const panel=get<SVGSVGElement>('route-drawing'), svgns='http://www.w3.org/2000/svg';
- panel.replaceChildren();
- if(route==='lobby'||route==='cine'){
-  const items=catalog.filter(x=>x.kind===(route==='lobby'?'game':'film'));
-  const px=mobile?500:314,py=mobile?180:490;
-  if(route==='lobby'){
-   items.forEach((_,i)=>{const [x,y]=layout('lobby',i,items.length,mobile);const branch=document.createElementNS(svgns,'path');branch.setAttribute('d','M'+px+' '+py+' Q '+((px+x*1000)*.5)+' '+(y*700+py*.07)+' '+(x*1000)+' '+(y*1000));panel.append(branch)});
-  }else{
-   for(let n=0;n<3;n++){const orbit=document.createElementNS(svgns,'ellipse');orbit.setAttribute('cx',String(px));orbit.setAttribute('cy',String(mobile?270:530));orbit.setAttribute('rx',String((mobile?277:228)-n*24));orbit.setAttribute('ry',String(100+n*19));orbit.setAttribute('transform','rotate('+(-9+n*9)+' '+px+' '+(mobile?270:530)+')');panel.append(orbit);}
-  }
-  const node=document.createElementNS(svgns,'circle');node.setAttribute('cx',String(px));node.setAttribute('cy',String(py));node.setAttribute('r','13');panel.append(node);
- }
- const bounds=stage.getBoundingClientRect(),marks:Mark[]=[];
- if(route==='map')portals.forEach((p,i)=>{const [x,y]=layout('map',i,4,mobile);marks.push({id:p.id,x:x*bounds.width,y:y*bounds.height,depth:1,seen:true})});
- if(route==='lobby'||route==='cine'){
-  const list=catalog.filter(x=>x.kind===(route==='lobby'?'game':'film'));
-  list.forEach((item,i)=>{const [x,y]=layout(route,i,list.length,mobile);marks.push({id:item.id,x:x*bounds.width,y:y*bounds.height,depth:1,seen:true});});
- }
- layoutLabels(marks);
-}
-function showPause(){
- pause.setAttribute('aria-pressed',String(paused));get<SVGUseElement>('pause-glyph').setAttribute('href',paused?'#ico-play':'#ico-pause');get('pause-label').textContent=paused?'Retomar':'Pausar';pause.title=paused?'Retomar as animações do site':'Pausar as animações do site';html.dataset.paused=String(paused);if(paused){window.clearTimeout(trans);stage.dataset.busy='false';}scene?.setPaused(paused)
-}
-function zoomTo(value:number){
- zoom=Math.max(0,Math.min(1,value));views[route].zoom=zoom;
- stage.style.setProperty('--zoom-alt',String(.93+zoom*.27));html.dataset.zoom=zoom.toFixed(3);
- zOut.disabled=zoom<=.01;zIn.disabled=zoom>=.99;scene?.setZoom(zoom);
-}
-function setOrbitPad(open:boolean){orbitPad.hidden=!open;orbitToggle.setAttribute('aria-expanded',String(open));}
-function paintView(){scene?.setOrbit(views[route].yaw,views[route].tilt,views[route].q);zoomTo(views[route].zoom)}
-function changeOrbit(yaw:number,tilt:number){
- if(!isWebgl)return;
- nudge(views[route],yaw,tilt);scene?.setOrbit(views[route].yaw,views[route].tilt,views[route].q);
-}
-function recenter(){views[route]=defaultView();paintView();say('Câmera e zoom recentrados.')}
-function placeInvite(active:boolean){
- const slot=get('invite-slot');
- if(!active){slot.replaceChildren();return}
- const link=node('a','primary','Entrar no Forgless');
- link.id='discord-invite';link.href='https://discord.gg/nYq7uStfzd';link.target='_blank';link.rel='noopener noreferrer';
- link.insertAdjacentHTML('beforeend','<svg aria-hidden="true"><use href="#ico-diagonal"/></svg>');
- slot.replaceChildren(link);
-}
-function settleMap(){
- placeInvite(false);const activePanel=get('panel-portal');activePanel.hidden=true;deck.hidden=true;setOrbitPad(false);cancelDrag();
- window.clearTimeout(trans);stage.dataset.busy='false';selected=null;focused=null;route='map';html.dataset.route=route;stage.setAttribute('aria-label','Mapa Forgless');get('location-name').textContent='Mapa / Forgless';back.hidden=true;deck.inert=true;
- hint.textContent='Escolha uma estrela para entrar.';scene?.setSelected(null);scene?.setFocus(null);scene?.setRoute('map',views.map);paintView();
- if(!isWebgl){setFallbackPositions();stage.dataset.arrived='map';}
-}
-function say(s:string){announce.textContent=s}
-function openRoute(id:PortalId,focus=true){
- const portal=portalById.get(id);if(!portal)return;
- lastPortal=id;setOrbitPad(false);cancelDrag();route=id;window.clearTimeout(trans);stage.dataset.busy=paused?'false':'true';if(!paused)trans=window.setTimeout(()=>stage.dataset.busy='false',280);html.dataset.route=id;deck.hidden=false;deck.inert=false;deck.scrollTop=0;back.hidden=false;placeInvite(id==='portal');
- title.textContent=portal.name;stage.setAttribute('aria-label',portal.name);get('location-name').textContent=portal.name;get('portal-no').textContent=portal.index+' / '+portal.tag;
- for(const el of document.querySelectorAll<HTMLElement>('[data-panel]'))el.hidden=el.dataset.panel!==id;
- selected=null;scene?.setSelected(null);scene?.setFocus(null);scene?.setRoute(id,views[id]);paintView();if(!isWebgl){setFallbackPositions();stage.dataset.arrived=id;}
- if(id==='lobby'||id==='cine')activate(catalog.find(a=>a.kind===(id==='lobby'?'game':'film'))?.id??'',false);
- say(portal.name+' aberta.');if(focus)title.focus({preventScroll:true});
-}
-function exitRoute(restore=true){if(route==='map')return;if(route==='clips')for(const video of document.querySelectorAll<HTMLVideoElement>('#clip-grid video'))video.pause();settleMap();if(restore)elementById.get(lastPortal)?.focus({preventScroll:true});say('Voltou ao mapa dos portais.')}
+const INVITE='https://discord.gg/nYq7uStfzd',MOTION_KEY='forgless.motionPaused',STEP=Math.PI/12;
+const root=document.documentElement;
+function get<T extends Element=HTMLElement>(id:string):T{const x=document.getElementById(id);if(!x)throw new Error('Elemento ausente: '+id);return x as unknown as T}
 function node<K extends keyof HTMLElementTagNameMap>(tag:K,cls?:string,copy?:string):HTMLElementTagNameMap[K]{const a=document.createElement(tag);if(cls)a.className=cls;if(copy)a.textContent=copy;return a}
-function activate(id:string,report=true){
- const e=catalog.find(x=>x.id===id&&(route==='lobby'?x.kind==='game':route==='cine'&&x.kind==='film'));if(!e)return;
- selected=id;html.dataset.selected=id;scene?.setSelected(id);if(!isWebgl)setFallbackPositions();
- for(const b of itemButtons)b.setAttribute('aria-pressed',String(b.dataset.select===id));
- const dest=get(route==='lobby'?'lobby-focus':'cine-focus');
- dest.replaceChildren(node('h2','',e.title));
- if(e.year)dest.append(node('p','kicker',e.year+' · '+(e.type??'Filme')));
- dest.append(node('p','',e.detail));
- const givenArt=artSession.get(id),art=givenArt??e.art;
- if(art){const frame=node('div','art-frame '+e.kind),img=node('img');img.src=art;img.dataset.asset=e.id;img.style.objectPosition=(e.artFocus??.5)*100+'% center';img.alt=e.title+(givenArt?' · imagem local':e.id==='roblox'?' · imagem enviada pelo usuário':' · arte oficial');frame.append(img);dest.append(frame);dest.append(node('p','small detail-art-credit',givenArt?'Arquivo local do usuário · prévia':e.credit??'Arte oficial · titular indicado em Fontes e Artes'));}
- else dest.append(node('p','small',e.kind==='film'?'Pôster oficial não incluído nesta cópia.':'Arte oficial não incluída nesta cópia.'));
- const reference=node('p','source-note',e.kind==='film'?'Referência do pôster: FONTES-E-ARTES.md':'Crédito e fonte: FONTES-E-ARTES.md');dest.append(reference);
- if(!e.art){
-  const load=node('div','local-cover'), input=node('input'), pick=node('button','',givenArt?'Trocar capa local':'Ver capa local autorizada');
-  input.type='file';input.accept='image/png,image/jpeg,image/webp';input.hidden=true;pick.type='button';load.append(pick,input);dest.append(load);
-  pick.addEventListener('click',()=>input.click());
-  input.addEventListener('change',async()=>{const image=input.files?.[0];if(!image)return;if(image.size>14000000||!/^image\/(png|webp|jpeg)$/.test(image.type)){say('Escolha uma imagem JPEG, PNG ou WebP de até 14 MB.');return;}try{const bmp=await createImageBitmap(image);if(bmp.width*bmp.height>20000000){bmp.close();say('Imagem grande demais para esta prévia.');return;}bmp.close();const local=URL.createObjectURL(image);temporary.push(local);artSession.set(id,local);scene?.setCover(id,local);activate(id,false);say('Capa carregada somente nesta sessão.');}catch{say('Não foi possível abrir esta imagem.');}});
+const icon=(name:string)=>'<svg aria-hidden="true"><use href="#ico-'+name+'"/></svg>';
+const store={read(){try{return localStorage.getItem(MOTION_KEY)==='true'}catch{return false}},write(on:boolean){try{localStorage.setItem(MOTION_KEY,String(on))}catch{/* Sem armazenamento, o botão vale só para esta visita. */}}};
+
+const stage=get('stage'),deck=get('deck'),scroller=get('deck-scroll'),title=get('deck-title'),mast=get('mast'),controls=get('controls'),back=get<HTMLButtonElement>('back'),pause=get<HTMLButtonElement>('pause'),hint=get('hint'),pad=get('orbit-pad'),padToggle=get<HTMLButtonElement>('orbit-toggle'),surface=get('orbit-surface'),theater=get('theater'),announcement=get('announcement');
+const zoomOut=get<HTMLButtonElement>('zoom-out'),zoomIn=get<HTMLButtonElement>('zoom-in');
+const catalog=__CATALOG__.map(item=>({...item,art:item.art??(item.posterPessoal?window.FORGLESS_POSTERES_PESSOAIS?.[item.posterPessoal]:undefined)}));
+const shelf:{[K in 'lobby'|'cine']:CatalogItem[]}={lobby:catalog.filter(x=>x.kind==='game'),cine:catalog.filter(x=>x.kind==='film')};
+const nav=get('portals'),portalButtons=portals.map(p=>nav.querySelector<HTMLButtonElement>('[data-portal='+p.id+']')!);
+const stacked=matchMedia('(max-aspect-ratio:1/1)');
+let route:Route='map',last:PortalId='portal',paused=store.read(),leaving=0,quietFront=false,returning=false;
+const say=(text:string)=>{announcement.textContent=text};
+const isShelf=(r:Route):r is 'lobby'|'cine'=>r==='lobby'||r==='cine';
+
+/* Cartas: a mesma moldura para todas as imagens. */
+function makeRing(id:'lobby'|'cine',shape:Shape){
+ const host=get('ring-'+id),cards=[...host.querySelectorAll<HTMLButtonElement>('.card')];
+ for(const card of cards){
+  const item=catalog.find(x=>x.id===card.dataset.select),art=card.querySelector<HTMLElement>('.card-art')!;if(!item?.art)continue;
+  const img=node('img');img.alt='';img.decoding='async';img.draggable=false;img.src=item.art;if(item.focus)art.dataset.focus=item.focus;art.prepend(img);card.dataset.art='true';
  }
- if(report){deck.scrollTop=0;if(document.activeElement?.closest('.route-list')){const h=dest.querySelector('h2');if(h){h.tabIndex=-1;h.focus({preventScroll:true});}}say(e.title+' selecionado.');}
+ const ring=new Ring(host,cards,shape,i=>showItem(id,i));
+ for(const[i,card]of cards.entries()){card.addEventListener('click',()=>{ring.to(i);director.refresh()});card.addEventListener('focus',()=>{if(card.matches(':focus-visible')){ring.to(i);director.refresh()}});}
+ return ring;
 }
-function showFocus(id:string|null){focused=id;scene?.setFocus(id);if(!isWebgl)setFallbackPositions();for(const [k,b] of elementById)b.dataset.highlight=String(k===id)}
-for(const b of directory.querySelectorAll<HTMLButtonElement>('button'))b.addEventListener('click',()=>openRoute(b.dataset.directory as PortalId));
-for(const [i,b] of mapButtons.entries()){
+const rings={lobby:makeRing('lobby',{aspect:16/9,width:1.30}),cine:makeRing('cine',{aspect:2/3,width:.80})};
+
+// Todas as fichas ocupam o mesmo espaço; trocar de item não mexe na altura do painel.
+for(const kind of ['lobby','cine'] as const)get(kind+'-focus').replaceChildren(...shelf[kind].map(item=>{
+ const box=node('div','about');box.dataset.id=item.id;box.append(node('h2','',item.title));
+ if(item.year)box.append(node('p','meta',(item.type??'Filme')+' de '+item.year));
+ box.append(node('p','',item.detail));if(item.credit)box.append(node('p','credit',item.credit));return box;
+}));
+function showItem(kind:'lobby'|'cine',index:number){
+ const item=shelf[kind][index];if(!item)return;
+ for(const box of get(kind+'-focus').children)if(box instanceof HTMLElement)box.dataset.on=String(box.dataset.id===item.id);
+ for(const b of get(kind+'-list').querySelectorAll<HTMLButtonElement>('button'))b.setAttribute('aria-pressed',String(b.dataset.select===item.id));
+ for(const c of rings[kind].cards)c.setAttribute('aria-pressed',String(c.dataset.select===item.id));
+ root.dataset.selected=item.id;if(!quietFront)say(item.title+', '+(index+1)+' de '+shelf[kind].length+'.');
+}
+
+function area(r:Route):Rect{
+ const w=stage.clientWidth,h=stage.clientHeight,edge=12,top=mast.offsetTop+mast.offsetHeight;
+ const bottom=controls.offsetHeight?controls.offsetTop:h;
+ if(r==='map')return{left:edge,right:w-edge,top:top+4,bottom:Math.min(bottom,hint.offsetHeight&&stacked.matches?hint.offsetTop:h)-8};
+ if(stacked.matches)return{left:edge,right:w-edge,top,bottom:deck.offsetTop-6};
+ return{left:edge,right:deck.offsetLeft-edge,top,bottom:r==='portal'?bottom-8:h-20};
+}
+// A foto da galáxia cobre a espera quando a placa de vídeo demora, e sai de cena só depois que o 3D a cobriu.
+const photo=(on:boolean)=>{root.dataset.photo=String(on)};
+photo(Number(getComputedStyle(get('poster')).opacity)>.02);
+let photoTimer=window.setTimeout(photo,1300,true);
+const guide=(turns:boolean)=>{hint.textContent=turns?'Arraste para girar a galáxia e escolha uma estrela.':'Escolha uma estrela.'};
+const director=direct({
+ stage,sky:get('sky'),poster:get('poster'),leaders:get<SVGSVGElement>('label-leaders'),
+ markers:portals.map((p,i)=>({id:p.id,button:portalButtons[i]!,hit:portalButtons[i]!.querySelector<HTMLElement>('.hit')!})),
+ rings,area,stacked:()=>stacked.matches,floor:()=>pad.hidden?1e5:pad.getBoundingClientRect().top-stage.getBoundingClientRect().top-8,
+ onMode(webgl){window.clearTimeout(photoTimer);if(webgl)photoTimer=window.setTimeout(photo,800,false);else photo(true);root.dataset.render=webgl?'webgl':'poster';surface.hidden=!webgl;controls.dataset.off=String(!webgl);if(!webgl)togglePad(false);if(route==='map')guide(webgl);},
+ onArrive(r){stage.dataset.arrived=r;},
+});
+
+/* Rotas */
+function placeInvite(on:boolean){
+ const slot=get('invite-slot');
+ if(!on){
+  // O convite sai da página na hora; durante a saída fica só o desenho do botão.
+  const ghost=slot.firstElementChild?node('span','primary','Entrar no Forgless'):null;slot.replaceChildren(...(ghost?[ghost]:[]));return;
+ }
+ const link=node('a','primary','Entrar no Forgless');link.id='discord-invite';link.href=INVITE;link.target='_blank';link.rel='noopener noreferrer';link.insertAdjacentHTML('beforeend',icon('diagonal'));slot.replaceChildren(link);
+}
+function openRoute(id:PortalId,record=true){
+ const portal=portals.find(p=>p.id===id);if(!portal||route===id)return;
+ window.clearTimeout(leaving);delete deck.dataset.leaving;touch.cancel();togglePad(false);
+ last=id;route=id;nav.inert=true;root.dataset.route=id;root.style.setProperty('--hue',portal.color);
+ title.textContent=portal.name;stage.setAttribute('aria-label',portal.name);
+ for(const el of deck.querySelectorAll<HTMLElement>('[data-panel]'))el.hidden=el.dataset.panel!==id;
+ placeInvite(id==='portal');deck.hidden=false;deck.inert=false;scroller.scrollTop=0;back.hidden=false;theater.hidden=id!=='clips';
+ // Recomeça a cascata do painel mesmo quando se abre a mesma aba de novo.
+ deck.style.animation='none';void deck.offsetWidth;deck.style.animation='';
+ if(isShelf(id)){
+  // As imagens são preparadas durante o voo da câmera, antes de as cartas aparecerem.
+  for(const img of get('ring-'+id).querySelectorAll('img'))void img.decode().catch(()=>{});
+  quietFront=true;rings[id].reset(0);showItem(id,0);quietFront=false;}
+ hint.dataset.gone='true';
+ director.go(id);syncZoom();
+ if(record)try{history.pushState({forgless:id},'')}catch{/* Sem histórico, o botão Voltar do site continua valendo. */}
+ say(portal.name+' aberto.');title.focus({preventScroll:true});
+}
+function exitRoute(restore=true,record=true){
+ if(route==='map')return;
+ for(const video of document.querySelectorAll<HTMLVideoElement>('#clip-grid video'))video.pause();
+ touch.cancel();togglePad(false);route='map';root.dataset.route='map';stage.setAttribute('aria-label','Mapa do Forgless');
+ placeInvite(false);back.hidden=true;theater.hidden=true;deck.inert=true;delete root.dataset.selected;
+ const close=()=>{deck.hidden=true;delete deck.dataset.leaving;get('invite-slot').replaceChildren()};
+ if(paused)close();else{deck.dataset.leaving='true';leaving=window.setTimeout(close,360);}
+ guide(director.webgl);hint.dataset.gone='false';
+ director.go('map');syncZoom();
+ // O aviso desta volta chega depois; até lá, uma aba aberta às pressas não pode ser fechada por ele.
+ if(record&&history.state?.forgless){returning=true;window.setTimeout(()=>{returning=false},800);history.back()}
+ nav.inert=false;
+ if(restore)portalButtons[portals.findIndex(p=>p.id===last)]?.focus({preventScroll:true});
+ say('Mapa dos portais.');
+}
+window.addEventListener('popstate',()=>{if(returning)returning=false;else if(route!=='map')exitRoute(true,false)});
+document.addEventListener('visibilitychange',()=>director.refresh());
+
+/* Câmera */
+function syncZoom(){zoomOut.disabled=director.zoom<=.01;zoomIn.disabled=director.zoom>=.99}
+function zoom(by:number){director.zoomBy(by);syncZoom()}
+function recenter(){director.recenter();syncZoom();say('Posição inicial.')}
+function togglePad(open:boolean){if(!pad.hidden===open)return;pad.hidden=!open;if(open)used();padToggle.setAttribute('aria-expanded',String(open));padToggle.setAttribute('aria-label',open?'Esconder setas':'Mostrar setas para girar');director?.measure()}
+const used=()=>{hint.dataset.gone='true'};
+const touch=gestures(stage,{
+ accepts:target=>director.webgl&&!!target.closest('#orbit-surface,.portal,.ring')||isShelf(route)&&!!target.closest('.ring,.stage>.space,#orbit-surface'),
+ start(){director.hold();director.highlight(null);used()},move:director.drag,end:director.release,
+ pinch(ratio){director.zoomBy(Math.log(ratio)*.62);syncZoom()},
+});
+let wheelReady=0;
+stage.addEventListener('wheel',e=>{
+ if(e.ctrlKey||e.metaKey||!(e.target instanceof Element)||e.target.closest('.deck,.controls,.mast,.theater'))return;
+ const unit=e.deltaMode===1?16:e.deltaMode===2?400:1,dy=e.deltaY*unit,dx=e.deltaX*unit;
+ if(isShelf(route)){const move=Math.abs(dx)>Math.abs(dy)?dx:dy,now=performance.now();if(Math.abs(move)<4||now<wheelReady)return;wheelReady=now+230;rings[route].move(Math.sign(move));director.refresh();used();return}
+ if(dy&&Math.abs(dy)>=Math.abs(dx)){zoom(-dy/900);used()}
+},{passive:true});
+stage.addEventListener('pointermove',e=>{if(e.pointerType==='mouse'&&route==='map'&&!paused)director.lean(e.clientX/stage.clientWidth*2-1,e.clientY/stage.clientHeight*2-1)},{passive:true});
+stage.addEventListener('pointerleave',()=>director.lean(0,0),{passive:true});
+// Navegadores sem overflow:clip podem rolar o palco para mostrar um item em foco; ele volta ao lugar.
+stage.addEventListener('scroll',()=>stage.scrollTo(0,0),{passive:true});
+const turns:Record<string,readonly [number,number]>={left:[-STEP,0],right:[STEP,0],up:[0,STEP],down:[0,-STEP]};
+for(const b of pad.querySelectorAll<HTMLButtonElement>('button'))b.addEventListener('click',()=>{const t=turns[b.dataset.orbit??''];if(t){director.turn(...t);used()}});
+padToggle.addEventListener('click',()=>togglePad(!!pad.hidden));
+zoomOut.addEventListener('click',()=>zoom(-.2));zoomIn.addEventListener('click',()=>zoom(.2));get('zoom-reset').addEventListener('click',recenter);
+surface.addEventListener('keydown',e=>{
+ if(e.key==='Home'){e.preventDefault();recenter();return}
+ const t=turns[e.key.replace('Arrow','').toLowerCase()];if(!t||!e.key.startsWith('Arrow'))return;
+ e.preventDefault();e.stopPropagation();const k=e.shiftKey?.2:1;director.turn(t[0]*k,t[1]*k);used();
+});
+
+/* Portais */
+const highlight=(id:string|null)=>{director.highlight(id);for(const b of portalButtons)b.dataset.highlight=String(b.dataset.portal===id)};
+for(const[i,b]of portalButtons.entries()){
  const id=b.dataset.portal as PortalId;
- b.addEventListener('click',()=>openRoute(id));b.addEventListener('pointerenter',e=>{if(e.pointerType!=='touch')showFocus(id)});b.addEventListener('pointerleave',()=>{if(document.activeElement!==b)showFocus(null)});b.addEventListener('focus',()=>showFocus(id));b.addEventListener('blur',()=>showFocus(null));
- b.addEventListener('keydown',e=>{const index=e.key==='ArrowRight'||e.key==='ArrowDown'?(i+1)%mapButtons.length:e.key==='ArrowLeft'||e.key==='ArrowUp'?(i+mapButtons.length-1)%mapButtons.length:-1;if(index>=0){e.preventDefault();{const candidate=mapButtons[index];if(candidate.dataset.offscreen==='true'){directory.hidden=false;directory.open=true;directory.querySelector<HTMLButtonElement>('[data-directory='+candidate.dataset.portal+']')?.focus({preventScroll:true});}else candidate.focus({preventScroll:true})}}})
+ b.addEventListener('click',()=>openRoute(id));
+ b.addEventListener('pointerenter',e=>{if(e.pointerType!=='touch')highlight(id)});b.addEventListener('pointerleave',()=>{if(!b.matches(':focus-visible'))highlight(null)});
+ b.addEventListener('focus',()=>{if(b.matches(':focus-visible'))highlight(id)});b.addEventListener('blur',()=>highlight(null));
+ b.addEventListener('keydown',e=>{const n=portalButtons.length,to=e.key==='ArrowRight'||e.key==='ArrowDown'?(i+1)%n:e.key==='ArrowLeft'||e.key==='ArrowUp'?(i+n-1)%n:-1;if(to>=0){e.preventDefault();e.stopPropagation();portalButtons[to]!.focus({preventScroll:true});}});
 }
-for(const b of itemButtons){const id=b.dataset.select!;b.addEventListener('click',()=>activate(id));b.addEventListener('pointerenter',e=>{if(e.pointerType!=='touch')showFocus(id)});b.addEventListener('pointerleave',()=>{if(document.activeElement!==b)showFocus(null)});b.addEventListener('focus',()=>showFocus(id));b.addEventListener('blur',()=>showFocus(null));}
 get('brand').addEventListener('click',e=>{e.preventDefault();if(route==='map')recenter();else exitRoute()});
 back.addEventListener('click',()=>exitRoute());
-pause.addEventListener('click',()=>{paused=!paused;savePause(paused);showPause();say(paused?'Movimento pausado.':'Movimento retomado.')});
-zOut.addEventListener('click',()=>zoomTo(zoom-.20));zIn.addEventListener('click',()=>zoomTo(zoom+.20));get('zoom-reset').addEventListener('click',recenter);
-orbitToggle.addEventListener('click',()=>setOrbitPad(orbitPad.hidden===true));
-const steps={left:[-STEP,0],right:[STEP,0],up:[0,STEP],down:[0,-STEP]} as const;
-for(const button of orbitPad.querySelectorAll<HTMLButtonElement>('button'))button.addEventListener('click',()=>{const d=steps[button.dataset.orbit as keyof typeof steps];if(d)changeOrbit(d[0],d[1])});
-surface.addEventListener('keydown',e=>{const d=steps[e.key.slice(5).toLowerCase() as keyof typeof steps];if(e.key==='Home'){e.preventDefault();recenter();}else if(e.key.startsWith('Arrow')&&d){e.preventDefault();const precision=e.shiftKey?.20:1;changeOrbit(d[0]*precision,d[1]*precision)}});
-type Drag={id:number;startX:number;startY:number;x:number;y:number;active:boolean};
-let drag:Drag|null=null,cancelClickUntil=0;
-function cancelDrag(){
- const id=drag?.id;drag=null;delete stage.dataset.dragging;
- if(id!==undefined&&stage.hasPointerCapture(id))stage.releasePointerCapture(id);
+
+/* Lobby e Cine */
+for(const kind of ['lobby','cine'] as const){
+ for(const[i,b]of [...get(kind+'-list').querySelectorAll<HTMLButtonElement>('button')].entries())b.addEventListener('click',()=>{rings[kind].to(i);director.refresh()});
+ for(const b of get('panel-'+kind).querySelectorAll<HTMLButtonElement>('[data-step]'))b.addEventListener('click',()=>{rings[kind].move(Number(b.dataset.step));director.refresh()});
 }
-stage.addEventListener('pointerdown',e=>{
- if(!isWebgl||!e.isPrimary||e.button!==0||!(e.target instanceof Element))return;
- cancelClickUntil=0;if(!e.target.closest('#orbit-surface,.portal-link,.route-node'))return;
- drag={id:e.pointerId,startX:e.clientX,startY:e.clientY,x:e.clientX,y:e.clientY,active:false};
-},{capture:true,passive:true});
-stage.addEventListener('pointermove',e=>{
- const g=drag;if(!g||g.id!==e.pointerId)return;
- if(!g.active){if(Math.hypot(e.clientX-g.startX,e.clientY-g.startY)<DRAG_SLOP)return;
-  g.active=true;stage.setPointerCapture(e.pointerId);stage.dataset.dragging='true';showFocus(null);
- }
- const width=Math.max(235,stage.clientWidth*(route==='map'||innerWidth<=700?1:.62));
- const height=Math.max(170,stage.clientHeight*(route==='map'||innerWidth>700?.82:.43));
- changeOrbit(-(e.clientX-g.x)*Math.PI*2/width,(e.clientY-g.y)*Math.PI*.72/height);
- g.x=e.clientX;g.y=e.clientY;
-},{capture:true,passive:true});
-for(const event of ['pointerup','pointercancel'] as const)window.addEventListener(event,e=>{
- if(!drag||drag.id!==e.pointerId)return;
- if(drag.active)cancelClickUntil=performance.now()+360;
- cancelDrag();
-},{capture:true,passive:true});
-stage.addEventListener('click',e=>{
- if(e.detail>0&&performance.now()<cancelClickUntil&&e.target instanceof Element&&(e.target===stage||e.target.closest('#orbit-surface,.portal-link,.route-node'))){e.preventDefault();e.stopImmediatePropagation();cancelClickUntil=0;}
-},true);
-stage.addEventListener('lostpointercapture',e=>{if(e.target===stage&&drag?.active&&drag.id===e.pointerId&&!stage.hasPointerCapture(e.pointerId)){cancelClickUntil=performance.now()+360;cancelDrag();}});
-stage.addEventListener('pointermove',e=>{if(!drag&&e.pointerType==='mouse'&&route==='map'&&!paused){const p=stage.getBoundingClientRect();scene?.setParallax((e.clientX-p.left)/p.width*2-1,(.5-(e.clientY-p.top)/p.height)*2)}},{passive:true});
-stage.addEventListener('pointerleave',()=>scene?.setParallax(0,0),{passive:true});
-stage.addEventListener('wheel',e=>{
- if(e.ctrlKey||e.metaKey||!e.deltaY||Math.abs(e.deltaX)>Math.abs(e.deltaY)||e.target instanceof Element&&e.target.closest('.deck,.controls,.mast,.orbit-pad'))return;
- const unit=e.deltaMode===1?16:e.deltaMode===2?Math.max(240,stage.clientHeight*.8):1;
- // DeltaY negativo aproxima. O gesto é passivo; a rolagem da página não é cancelada.
- zoomTo(zoom-e.deltaY*unit/620);
-},{passive:true});
-window.addEventListener('resize',()=>{if(!isWebgl)setFallbackPositions();zoomTo(zoom)},{passive:true});
+
+/* Pausa: vale para o site inteiro e fica guardada para a próxima visita. */
+function showPause(){
+ pause.setAttribute('aria-pressed',String(paused));pause.title=paused?'Retomar as animações':'Pausar as animações';get('pause-label').textContent=paused?'Retomar':'Pausar';
+ get<SVGUseElement>('pause-glyph').setAttribute('href',paused?'#ico-play':'#ico-pause');root.dataset.paused=String(paused);director.pause(paused);
+}
+pause.addEventListener('click',()=>{paused=!paused;store.write(paused);showPause();say(paused?'Animações pausadas.':'Animações retomadas.')});
+
 window.addEventListener('keydown',e=>{
- if(e.key==='Escape'&&!orbitPad.hidden){e.preventDefault();setOrbitPad(false);orbitToggle.focus({preventScroll:true});return;}
- if(e.key==='Escape'&&route!=='map'){e.preventDefault();exitRoute()}
- if(e.ctrlKey||e.metaKey||e.altKey)return;
- if(e.target instanceof HTMLElement&&(e.target.matches('input,textarea,select,video')||e.target.isContentEditable))return;
- if(e.key==='+'||e.key==='='){e.preventDefault();zoomTo(zoom+.2)} else if(e.key==='-'){e.preventDefault();zoomTo(zoom-.2)}
+ if(e.key==='Escape'){if(!pad.hidden){e.preventDefault();togglePad(false);padToggle.focus({preventScroll:true});}else if(route!=='map'){e.preventDefault();exitRoute()}return}
+ if(e.ctrlKey||e.metaKey||e.altKey||e.target instanceof HTMLElement&&(e.target.matches('input,textarea,select,video')||e.target.isContentEditable))return;
+ if(e.key==='Home'&&!isShelf(route)&&!deck.contains(document.activeElement)){e.preventDefault();recenter()}
+ else if(e.key==='+'||e.key==='='){e.preventDefault();zoom(.2)}else if(e.key==='-'){e.preventDefault();zoom(-.2)}
+ else if(isShelf(route)&&(e.key==='ArrowLeft'||e.key==='ArrowRight')){
+  e.preventDefault();const ring=rings[route];ring.move(e.key==='ArrowRight'?1:-1);director.refresh();
+  if(document.activeElement?.closest('.ring')){const n=ring.cards.length,i=Math.round(ring.target/ring.step);ring.cards[((i%n)+n)%n]?.focus({preventScroll:true});}
+ }
 });
+new ResizeObserver(()=>director.measure()).observe(stage);
+stacked.addEventListener('change',()=>director.measure());
+void document.fonts?.ready.then(()=>director.measure());
+window.addEventListener('pagehide',e=>{if(!e.persisted){director.dispose();for(const u of temporary)URL.revokeObjectURL(u)}});
 
-window.addEventListener('pagehide',e=>{if(!e.persisted){scene?.dispose();for(const u of temporary)URL.revokeObjectURL(u)}});
-/* Clips use files the owner provides. The manifest is deliberately a classic
- browser script: no fetch, no CORS exception, and no writes from the page. */
-const temporary:string[]=[];
-const clipEmpty=get('clip-empty'),clipGrid=get('clip-grid'),clipForm=get<HTMLFormElement>('clip-form');
-const clipFeedback=get('clip-feedback'),saveManifest=get<HTMLButtonElement>('manifest');
-const videoRx=/\.(mp4|webm|ogv)$/i,imageRx=/\.(jpg|jpeg|png|webp)$/i;
-function localFile(input:unknown,rx:RegExp):string|null{
+/* Clipes guardados na pasta "clipes" e prévia de vídeos do computador (só fora do site público). */
+const temporary:string[]=[],entries:Clip[]=[],empty=get('clip-empty'),grid=get('clip-grid'),form=get<HTMLFormElement>('clip-form'),feedback=get('clip-feedback'),manifest=get<HTMLButtonElement>('manifest');
+const VIDEO=/\.(mp4|webm|ogv)$/i,IMAGE=/\.(jpg|jpeg|png|webp)$/i;
+get('clip-edit').hidden=location.protocol==='https:';
+function localFile(input:unknown,kind:RegExp):string|null{
  if(typeof input!=='string'||!input.startsWith('clipes/')||input.length>270||/[:\\?#]/.test(input))return null;
- const pieces=input.split('/');if(pieces.some(s=>!s||s==='..'||s==='.'||s.includes('%'))||!rx.test(pieces.at(-1)??''))return null;
- return pieces.map(encodeURIComponent).join('/');
+ const parts=input.split('/');if(parts.some(s=>!s||s==='..'||s==='.'||s.includes('%'))||!kind.test(parts.at(-1)??''))return null;
+ return parts.map(encodeURIComponent).join('/');
 }
-const clipEntries:Clip[]=[];
-function addClip(c:Clip,override?:{video:string;cover?:string}){
- const file=override?.video??localFile(c.file,videoRx);if(!file)return;
- const card=node('article','clip-card');card.append(node('h2','',c.title));
- const player=node('video');player.controls=true;player.preload='none';player.playsInline=true;player.setAttribute('aria-label',c.title);
- const cover=override?.cover??localFile(c.cover,imageRx);if(cover)player.poster=cover;player.src=file;
- const problem=node('p','small','Arquivo não disponível. Confira se ele está na pasta clipes.');problem.hidden=true;
- player.addEventListener('error',()=>{problem.hidden=false});card.append(player,problem);clipGrid.append(card);clipEmpty.hidden=true;
+function addClip(c:Clip,preview?:{video:string;cover?:string}){
+ const file=preview?.video??localFile(c.file,VIDEO);if(!file)return;
+ const card=node('article','clip-card'),player=node('video'),problem=node('p','note','Vídeo não encontrado. Confira se ele está na pasta clipes.');
+ player.controls=true;player.preload='none';player.playsInline=true;player.setAttribute('aria-label',c.title);problem.hidden=true;
+ const cover=preview?.cover??localFile(c.cover,IMAGE);if(cover)player.poster=cover;player.src=file;player.addEventListener('error',()=>{problem.hidden=false});
+ card.append(node('h2','',c.title),player,problem);grid.append(card);empty.hidden=true;
 }
-const pre=window.FORGLESS_CLIPES;if(pre?.version===1&&Array.isArray(pre.clipes)){for(const c of pre.clipes.slice(0,300))if(c&&typeof c.title==='string'&&c.title.trim()&&localFile(c.file,videoRx)){const clean={title:c.title.trim().slice(0,90),file:c.file,cover:localFile(c.cover,imageRx)&&c.cover?c.cover:undefined};clipEntries.push(clean);addClip(clean)}}
-saveManifest.disabled=!clipEntries.length;
-clipForm.addEventListener('submit',e=>{
+const saved=window.FORGLESS_CLIPES;
+if(saved?.version===1&&Array.isArray(saved.clipes))for(const c of saved.clipes.slice(0,300))if(c&&typeof c.title==='string'&&c.title.trim()&&localFile(c.file,VIDEO)){const clean={title:c.title.trim().slice(0,90),file:c.file,cover:localFile(c.cover,IMAGE)&&c.cover?c.cover:undefined};entries.push(clean);addClip(clean)}
+manifest.disabled=!entries.length;
+form.addEventListener('submit',e=>{
  e.preventDefault();
- const fd=new FormData(clipForm),title=String(fd.get('title')??'').trim().slice(0,90),video=fd.get('video'),cover=fd.get('cover');
- if(!title||!(video instanceof File)||!video.size||!localFile('clipes/'+video.name,videoRx)||cover instanceof File&&cover.size&&!localFile('clipes/'+cover.name,imageRx)){clipFeedback.textContent='Escolha título, vídeo MP4/WebM/Ogg e, se quiser, capa JPEG/PNG/WebP. Evite %, # e ? no nome do arquivo.';return;}
- const coverFile=cover instanceof File&&cover.size?cover:null;
- const entry:Clip={title,file:'clipes/'+video.name,cover:coverFile?'clipes/'+coverFile.name:undefined};
- if(clipEntries.some(c=>c.file===entry.file)){clipFeedback.textContent='Já existe um clipe usando esse nome de arquivo.';return;}
- const url=URL.createObjectURL(video),poster=coverFile?URL.createObjectURL(coverFile):undefined;temporary.push(url);if(poster)temporary.push(poster);
- clipEntries.push(entry);addClip(entry,{video:url,cover:poster});saveManifest.disabled=false;clipForm.reset();
- clipFeedback.textContent='Clipe na prévia. Baixe o manifesto e copie o vídeo e a capa para clipes para guardar.';
+ const data=new FormData(form),name=String(data.get('title')??'').trim().slice(0,90),video=data.get('video'),cover=data.get('cover');
+ if(!name||!(video instanceof File)||!video.size||!localFile('clipes/'+video.name,VIDEO)||cover instanceof File&&cover.size&&!localFile('clipes/'+cover.name,IMAGE)){feedback.textContent='Escolha um título e um vídeo MP4, WebM ou Ogg. A capa pode ser JPEG, PNG ou WebP. Evite %, # e ? no nome do arquivo.';return}
+ const art=cover instanceof File&&cover.size?cover:null,entry:Clip={title:name,file:'clipes/'+video.name,cover:art?'clipes/'+art.name:undefined};
+ if(entries.some(c=>c.file===entry.file)){feedback.textContent='Já existe um clipe com esse nome de arquivo.';return}
+ const url=URL.createObjectURL(video),poster=art?URL.createObjectURL(art):undefined;temporary.push(url);if(poster)temporary.push(poster);
+ entries.push(entry);addClip(entry,{video:url,cover:poster});manifest.disabled=false;form.reset();feedback.textContent='Clipe na prévia. Para guardar, baixe a lista e copie o vídeo para a pasta clipes.';
 });
-saveManifest.addEventListener('click',()=>{
- if(!clipEntries.length)return;
- const code='window.FORGLESS_CLIPES = '+JSON.stringify({version:1,clipes:clipEntries},null,2)+';\n',u=URL.createObjectURL(new Blob([code],{type:'text/javascript'}));
- const a=node('a');a.href=u;a.download='clipes.manifesto.js';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),2000);
- clipFeedback.textContent='Manifesto baixado. Coloque-o junto de index.html e copie os arquivos de mídia para clipes.';
+manifest.addEventListener('click',()=>{
+ if(!entries.length)return;
+ const code='window.FORGLESS_CLIPES = '+JSON.stringify({version:1,clipes:entries},null,2)+';\n',url=URL.createObjectURL(new Blob([code],{type:'text/javascript'})),a=node('a');
+ a.href=url;a.download='clipes.manifesto.js';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),2000);
+ feedback.textContent='Lista baixada. Coloque-a ao lado do index.html e copie os vídeos para a pasta clipes.';
 });
-html.dataset.js='yes';uiEngine();showPause();settleMap();
 
+root.dataset.js='yes';showPause();syncZoom();
+try{if(history.state?.forgless)history.replaceState(null,'')}catch{/* Nada a limpar. */}
+if(new URLSearchParams(location.search).has('qa'))Object.assign(window,{FORGLESS_QA:{probe:director.probe,rest:REST_ZOOM}});

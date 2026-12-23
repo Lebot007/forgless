@@ -1,35 +1,40 @@
-# FONTES E ARTES
+# Fontes e artes
 
-A galáxia e as placas tipográficas são desenhos procedurais, construídos em código. A captura enviada serviu apenas de referência de composição e **não está incluída** no site ou no ZIP. Os nomes, marcas e artes das obras pertencem aos titulares. O Forgless é uma demonstração local, independente e não comercial, sem vínculo, endosso ou patrocínio das empresas citadas.
+O Forgless é um projeto independente e sem fins comerciais, sem vínculo, endosso ou patrocínio das empresas citadas. Nomes, marcas e artes pertencem aos seus donos. Se você é titular de algum material e quer que ele saia, abra uma *issue* neste repositório.
 
-## Incluídas no Lobby
-- **Fortnite:** arte oficial de [Fortnite OG](https://www.fortnite.com/news/fortnite-og-is-back-and-here-to-stay). [Imagem “Fortnite OG 1” da Epic](https://cdn2.unrealengine.com/fortnite-og-1-1920x1080-f246656650c6.jpg), publicada em 1920×1080. Substitui o banner panorâmico da edição anterior por outra arte oficial com proporção nativa 16:9. Imagem inteira redimensionada/compactada para uso como textura. © Epic Games.
-- **Rocket League:** arte oficial do DFH Stadium, [notícia do décimo aniversário](https://www.rocketleague.com/news/celebrate-10-years-of-aerials-and-epic-saves-in-rocket-league-season-19?lang=en). [Arquivo de origem da Epic](https://cms-assets.unrealengine.com/cmkr1i7c9047e07n0es5291ez/cmdsio9uskt7x07oft345nqxh). Imagem inteira redimensionada/compactada, sem recortar a assinatura presente na arte. © Psyonix / Epic Games.
-- A marca **Rocket League** vem da [página oficial do jogo](https://www.rocketleague.com/), na [versão branca oficial](https://cms-assets.unrealengine.com/cmkr1i7c9047e07n0es5291ez/output=format:webp/cmphuyzyw2z1507o307rrgsw2). Arquivo redimensionado em proporção, sem alterar a marca.
-- Uso limitado ao contexto do catálogo não comercial, sem fingir material oficial do Forgless, conforme [Fan Content Policy da Epic Games](https://legal.epicgames.com/epicgames/fan-art-policy). O aviso exigido também está na página do Lobby. Não incluí arquivos com marcas/colaborações de terceiros. A política pode mudar; confira novamente antes de distribuir ou publicar.
+## Galáxia e interface
+
+A galáxia, as estrelas, as orbes e o portal são originais, gerados por código (`src/galaxy/`). Nenhuma foto de telescópio foi usada. Os ícones de navegação também são originais.
+
+| Material | Licença |
+| --- | --- |
+| Fonte Mona Sans | SIL Open Font License 1.1 (`licencas/Mona-Sans.txt`) |
+| Three.js | MIT (`licencas/Three.txt`) |
+
+## Jogos
+
+Todas as artes foram apenas redimensionadas e comprimidas para o padrão do site (WebP em 16:9). O carrossel pode escurecer as cartas que estão atrás.
+
+- **GTA VI:** captura *Vice City 27*, da [galeria oficial da Rockstar](https://www.rockstargames.com/VI/media/screenshots). © Rockstar Games e Take-Two. Uso conforme a [política de material protegido](https://support.rockstargames.com/articles/7bNaeoMFTV0iUDGhStTXvz/policy-on-posting-copyrighted-rockstar-games-material).
+- **GTA V:** captura de Los Santos, da [Rockstar Store](https://store.rockstargames.com/game/buy-gta-v#screenshots). © Rockstar Games e Take-Two. Mesma política.
+- **VALORANT:** captura *Reveal_Canopy*, do [VALORANT Asset Kit](https://playvalorant.com/en-us/news/game-updates/valorant-asset-kit/). © Riot Games. Uso conforme a [política Legal Jibber Jabber](https://www.riotgames.com/en/legal), sem a logomarca.
+- **Fortnite:** arte oficial de [Fortnite OG](https://www.fortnite.com/news/fortnite-og-is-back-and-here-to-stay). © Epic Games. Uso conforme a [Fan Content Policy](https://legal.epicgames.com/epicgames/fan-art-policy).
+- **Rocket League:** arte oficial do DFH Stadium, da [notícia do décimo aniversário](https://www.rocketleague.com/news/celebrate-10-years-of-aerials-and-epic-saves-in-rocket-league-season-19?lang=en). © Psyonix e Epic Games. Mesma política.
+- **Roblox:** imagem enviada pelo dono do projeto, com avatares e o texto “Roblox — Powering Imagination”. **A autoria e a licença não foram confirmadas.** O PNG original (SHA-256 `246cf2b0b14fda341efea3b39bcf62e0250877fe7e07ac1fd6b2551d31d32c50`) continua no histórico do repositório. As [diretrizes de marca da Roblox](https://en.help.roblox.com/hc/en-us/articles/115001708126-Roblox-Name-and-Logo-Guidelines) limitam o uso do logotipo.
 
 > Portions of the materials used are trademarks and/or copyrighted works of Epic Games, Inc. All rights reserved by Epic. This material is not official and is not endorsed by Epic.
 
-## Novas capturas oficiais Rockstar
-- **GTA VI:** captura *Vice City 27*, [galeria oficial](https://www.rockstargames.com/VI/media/screenshots), [arquivo publicado na galeria](https://www.rockstargames.com/VI/_next/static/media/Vice_City_27.0d2e~w_r93hmh.jpg?akim=1&imdensity=1&imwidth=3840). Vista urbana sem sequência de história.
-- **GTA V:** captura panorâmica de Los Santos, [Rockstar Store, seção oficial de capturas](https://store.rockstargames.com/game/buy-gta-v#screenshots), [arquivo do fornecedor Contentful na página da Rockstar](https://images.ctfassets.net/h1rqp7q66d54/5b5ZbOM1uOg6hKyAebv05t/6c7a30a256fdb8c5724069d28f14719e/GTAV_Gen9_VistaCF_3840x2160_Deliv.jpg).
-- Ambas são capturas publicadas pela Rockstar, não artes de fãs nem capas reconstituídas. Uso em demonstração não comercial e sem spoilers, no escopo da [política de material protegido da Rockstar/Take-Two](https://support.rockstargames.com/articles/7bNaeoMFTV0iUDGhStTXvz/policy-on-posting-copyrighted-rockstar-games-material). Redimensionadas sem recorte, com procedência e crédito. Não incluí logotipos separados de GTA.
+> Forgless was created under Riot Games' "Legal Jibber Jabber" policy using assets owned by Riot Games. Riot Games does not endorse or sponsor this project.
 
-## Captura oficial Riot adicionada em 2.0
-- **VALORANT:** captura *Reveal_Canopy_VALORANT.jpg* (2560×1440) do conjunto *First Look Screengrabs* do [VALORANT Asset Kit](https://playvalorant.com/en-us/news/game-updates/valorant-asset-kit/) e seu [download oficial](https://cmsassets.rgpub.io/sanity/files/dsfx7636/news_live/b32c75d03c3b9008c78158764d2c9b4b7df10ff8.zip). A [concessão de projetos de fãs não comerciais](https://www.riotgames.com/en/legal) admite criações originais com o material e exclui uso da logomarca; a captura selecionada não contém logomarca. Só redimensionada e comprimida. © Riot Games. O aviso de não endosso também aparece no Lobby. O site não usa APIs, dados de jogadores nem assets do Portal de Desenvolvedores.
-- O wallpaper de Sova do kit de mídia foi **descartado** porque mostra o logotipo gráfico do jogo. Nenhuma marca gráfica Riot foi incorporada.
+## Filmes
 
-## Roblox: imagem enviada pelo usuário
-- PNG original enviado pelo usuário, com avatares e o texto “Roblox — Powering Imagination”. O anexo não permite confirmar sua autoria ou licença; não é a arte The Hunt usada no build anterior. Uso nesta cópia pessoal offline, sem alegação de licença para publicação.
-- Arquivo `media/roblox.png` de 2.048 × 1.152 px (16:9), sem conversão, corte ou alteração; o mesmo PNG está embutido no HTML offline. SHA-256: `246cf2b0b14fda341efea3b39bcf62e0250877fe7e07ac1fd6b2551d31d32c50`.
+Os arquivos estão guardados sem alteração em `media/posteres-pessoais.js`, com a conferência em `media/fontes-posteres-pessoais.json`. Na tela, a moldura 2:3 recorta as bordas; no cartaz de *Krampus*, o recorte deixa de fora a data de estreia e a faixa de patrocinadores tchecos.
 
-## Cine: cartazes oficiais em cópia pessoal (sem publicação)
-- **Krampus: O Terror do Natal (2015)**: cartaz teatral checo de *Krampus: Táhni k čertu*, fornecido publicamente para visualização e download na seção Plakáty/Documentos de [CinemArt, distribuidora checa do lançamento Universal](https://www.cinemart.cz/filmy/krampus-tahni-k-certu/); [JPEG oficial 500×709](https://www.cinemart.cz/wp-content/uploads/2015/09/Krampus_poster_web1.jpg). A CinemArt registra Michael Dougherty, 2015 e UIP/Universal. No pôster permanecem a identificação do filme, a edição internacional e todos os créditos/logos originais.
-- **Obsession (2026)**: cartaz teatral *GS_FOCUS_OBS_1080x1600_PAYOFF_DIGI_FIN01_Sm*, [página oficial da Focus Features](https://www.focusfeatures.com/obsession) e [JPEG de largura 1080 oferecido pelo CDN do próprio site](https://images.contentstack.io/v3/assets/blt223a4a92692ca457/blt266ea84379938936/69b0b06de361980008b94081/GS_FOCUS_OBS_1080x1600_PAYOFF_DIGI_FIN01_Sm.jpg?branch=production&width=1080). A página identifica Curry Barker, Nikki/Inde Navarrette e a estreia comercial em 2026; o cartaz mantém seus créditos. A [política da Focus](https://www.focusfeatures.com/terms) admite download para uso pessoal não comercial preservando avisos. Não foi buscada permissão de publicação ou redistribuição.
-- Ambos os JPEGs foram armazenados em `media/posteres-pessoais.js` como bytes intactos codificados em base64, uma cópia local dos originais sem hotlink, compressão ou recorte pelo projeto; `media/fontes-posteres-pessoais.json` fixa os hashes. A moldura vertical usa *contain*, incluindo margens quando as proporções originais diferem. Guarde a cópia apenas para si. Não republicar as imagens ou o pacote.
-- Não usamos o arquivo do Universal Pictures Home Entertainment, cuja página tem [restrição expressa à incorporação em aplicações](https://www.universalpicturesathome.com/terms-of-use). Também não usamos os materiais destinados a sessões previamente licenciadas da Filmbankmedia nem foto de imprensa usada só para divulgar uma mostra. Nenhuma proteção, conta ou bloqueio foi contornado.
-- O único link externo na interface é o convite que aparece sob escolha explícita da estrela. As páginas deste documento são referências manuais.
+- **Krampus: O Terror do Natal (2015):** cartaz de cinema publicado pela distribuidora [CinemArt](https://www.cinemart.cz/filmy/krampus-tahni-k-certu/). UIP/Universal.
+- **Obsession (2026):** cartaz de cinema da [página oficial da Focus Features](https://www.focusfeatures.com/obsession). © Focus Features. Os [termos do site](https://www.focusfeatures.com/terms) liberam uso pessoal e não comercial.
 
-## Ícones e logomarcas
-- **Rocket League**: logo gráfico separado da arte principal, da página oficial, como documentado acima.
-- **Fortnite**: a marca oficial está impressa na arte Fortnite OG publicada pela Epic; não incluímos um favicon ou logo separado. **GTA VI**, **GTA V** e **VALORANT**: têm arte visual oficial e não usam ícone de marca separado. O **Roblox** usa a imagem enviada pelo usuário, com a marca impressa na própria imagem e sem ícone de marca separado. O Roblox restringe seu logotipo geral nas [diretrizes](https://en.help.roblox.com/hc/en-us/articles/115001708126-Roblox-Name-and-Logo-Guidelines) e Riot restringe marcas gráficas nas regras de fãs. Os cartazes mantêm os títulos gráficos que já vinham impressos. Ícones de navegação do Forgless não são marcas oficiais dos jogos ou filmes.
+**A permissão para publicar os dois cartazes não foi confirmada com os titulares.**
+
+## Clipes
+
+Os vídeos são do grupo e tocam pelo player do YouTube. Nada é pedido ao YouTube antes de alguém clicar em assistir.

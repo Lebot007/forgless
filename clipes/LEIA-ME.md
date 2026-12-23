@@ -1,5 +1,7 @@
-# Pasta de mídia local
+# Clipes em arquivo
 
-A entrega não contém MP4 dos sete clipes integrados. Esses sete vídeos tocam no player do site via YouTube; abra o Forgless com ABRIR-FORGLESS.cmd. Não são baixados nem adicionados ao manifesto local.
+Coloque aqui os vídeos (MP4, WebM ou Ogg) e, se quiser, as capas (JPEG, PNG ou WebP). Depois, liste cada um em `clipes.manifesto.js`, ao lado do `index.html`. Não precisa reconstruir o site.
 
-Para adicionar arquivos próprios, use **Adicionar clipe local** para testar. Para guardá-los, coloque MP4/WebM/Ogg nesta pasta e atualize **clipes.manifesto.js**, ao lado de index.html. As capas locais podem ser PNG/JPEG/WebP. Não é necessário recompilar o site. Veja o README.
+Para testar antes, abra o `index.html` no computador, entre em **Clipes da Galera** e use **Adicionar clipe do computador**. O botão **Baixar lista de clipes** gera o `clipes.manifesto.js` pronto.
+
+Os clipes do YouTube ficam em outra lista, no começo de `clipes.youtube.js`.

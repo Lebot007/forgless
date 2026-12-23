@@ -1,4 +1,4 @@
-/* Galeria incorporada, separada do manifesto de arquivos locais. */
+/* Clipes do YouTube. Para trocar a lista basta editar "clips"; não precisa reconstruir o site. */
 (() => {
   'use strict';
   const clips = [
@@ -10,98 +10,76 @@
     ['ySW5sjlkhnE', 'Mineiro com gringo'],
     ['bE0IyQ3gCBY', 'Duas entidades'],
   ];
-  const section = document.querySelector('#clips-integrados');
-  const grid = document.querySelector('#clips-integrados-lista');
-  const localGrid = document.querySelector('#clip-grid');
-  const live = document.querySelector('#clips-integrados-status');
+  const find = (id) => document.getElementById(id);
+  const section = find('clips-integrados');
+  const list = find('clips-integrados-lista');
+  const localGrid = find('clip-grid');
+  const live = find('clips-integrados-status');
+  const screen = find('screen');
   const root = document.documentElement;
-  if (!section || !grid || !localGrid || !live) return;
+  if (!section || !list || !localGrid || !live || !screen || !clips.length) return;
 
+  // O YouTube só aceita o player em páginas servidas por http(s).
   const canEmbed = location.origin === 'https://lebot007.github.io'
     || (location.protocol === 'http:' && ['127.0.0.1', 'localhost', '[::1]'].includes(location.hostname));
-  const uiIcon = '<svg aria-hidden="true" focusable="false" viewBox="0 0 24 24"><use href="#ico-film"></use></svg>';
-  let active = null;
-  function closePlayer(announce = false) {
-    if (!active) return;
-    const { slot, button, card, title } = active;
-    active = null;
-    slot.replaceChildren();
-    slot.hidden = true;
-    button.textContent = 'Carregar';
-    button.setAttribute('aria-label', 'Carregar player: ' + title);
-    button.setAttribute('aria-expanded', 'false');
-    card.removeAttribute('data-playing');
-    if (announce) live.textContent = 'Player fechado: ' + title + '.';
-  }
-  const fragment = document.createDocumentFragment();
-  clips.forEach(([id, title], index) => {
-    const card = document.createElement('article');
-    card.className = 'clip-card clip-card-embed';
-    const row = document.createElement('div');
-    row.className = 'clip-card-embed-row';
-    const marker = document.createElement('span');
-    marker.className = 'clip-card-embed-index';
-    marker.setAttribute('aria-hidden', 'true');
-    marker.innerHTML = uiIcon;
-    marker.append(String(index + 1).padStart(2, '0'));
-    const heading = document.createElement('h2');
-    heading.textContent = title;
-    row.append(marker, heading);
-    card.append(row);
-    fragment.append(card);
-    if (!canEmbed) return;
-
-    const slot = document.createElement('div');
-    slot.className = 'clip-embed-slot';
-    slot.id = 'forgless-player-' + (index + 1);
-    slot.hidden = true;
-    const button = document.createElement('button');
-    button.type = 'button';
-    button.className = 'plain clip-embed-toggle';
-    button.textContent = 'Carregar';
-    button.setAttribute('aria-label', 'Carregar player: ' + title);
-    button.setAttribute('aria-expanded', 'false');
-    button.setAttribute('aria-controls', slot.id);
-    row.append(button);
-    card.append(slot);
-    button.addEventListener('click', () => {
-      if (active?.button === button) {
-        closePlayer(true);
-        return;
-      }
-      closePlayer();
-      for (const video of localGrid.querySelectorAll('video')) video.pause();
-      const player = document.createElement('iframe');
-      player.className = 'clip-embed-player';
-      player.title = 'Player do clipe: ' + title;
-      player.referrerPolicy = 'strict-origin-when-cross-origin';
-      player.allow = 'encrypted-media; picture-in-picture; fullscreen';
-      player.allowFullscreen = true;
-      player.src = 'https://www.youtube.com/embed/' + id + '?playsinline=1&rel=0';
-      slot.replaceChildren(player);
-      slot.hidden = false;
-      button.textContent = 'Fechar';
-      button.setAttribute('aria-label', 'Fechar player: ' + title);
-      button.setAttribute('aria-expanded', 'true');
-      card.setAttribute('data-playing', '');
-      active = { slot, button, card, title };
-      live.textContent = 'Player aberto: ' + title + '. Use o botão Reproduzir do player.';
-    });
+  const make = (tag, className, text) => {
+    const element = document.createElement(tag);
+    if (className) element.className = className;
+    if (text) element.textContent = text;
+    return element;
+  };
+  let current = 0;
+  const rows = clips.map(([, title], index) => {
+    const row = make('button');
+    row.type = 'button';
+    row.append(make('span', '', title));
+    row.setAttribute('aria-pressed', 'false');
+    row.addEventListener('click', () => { choose(index); if (canEmbed) play(); });
+    return row;
   });
-  grid.replaceChildren(fragment);
-  document.querySelector(canEmbed ? '#clips-internet' : '#clips-arquivo').hidden = false;
+  list.replaceChildren(...rows);
+
+  // Antes do clique em "Assistir", nada é pedido ao YouTube.
+  function choose(index) {
+    current = index;
+    rows.forEach((row, i) => row.setAttribute('aria-pressed', String(i === index)));
+    const cover = make(canEmbed ? 'button' : 'div', 'screen-play');
+    cover.append(make('span', 'screen-title', clips[index][1]));
+    if (canEmbed) {
+      cover.type = 'button';
+      cover.setAttribute('aria-label', 'Assistir: ' + clips[index][1]);
+      const disc = make('span', 'screen-disc');
+      disc.innerHTML = '<svg aria-hidden="true"><use href="#ico-play"></use></svg>';
+      cover.prepend(disc);
+      cover.addEventListener('click', play);
+    } else {
+      cover.append(make('span', 'screen-note', 'Para assistir aqui no computador, abra o ABRIR-FORGLESS.cmd.'));
+    }
+    screen.replaceChildren(cover);
+  }
+  function play() {
+    const [id, title] = clips[current];
+    for (const video of localGrid.querySelectorAll('video')) video.pause();
+    const player = make('iframe');
+    player.title = 'Clipe: ' + title;
+    player.referrerPolicy = 'strict-origin-when-cross-origin';
+    player.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen';
+    player.allowFullscreen = true;
+    player.src = 'https://www.youtube.com/embed/' + id + '?autoplay=1&playsinline=1&rel=0';
+    screen.replaceChildren(player);
+    live.textContent = 'Passando: ' + title + '.';
+  }
+  choose(0);
   section.hidden = false;
-  // O aviso da seção antiga só é necessário quando não há nenhum clipe.
-  document.querySelector('#panel-clips').classList.add('has-embedded-clips');
+  find('panel-clips').classList.add('has-embedded-clips');
+
+  // Um vídeo por vez: um clipe local interrompe o do YouTube, e sair da aba fecha tudo.
   localGrid.addEventListener('play', (event) => {
     if (!(event.target instanceof HTMLVideoElement)) return;
-    closePlayer();
-    for (const video of localGrid.querySelectorAll('video')) {
-      if (video !== event.target && !video.paused) video.pause();
-    }
+    choose(current);
+    for (const video of localGrid.querySelectorAll('video')) if (video !== event.target && !video.paused) video.pause();
   }, true);
-  new MutationObserver(() => {
-    if (root.dataset.route !== 'clips') closePlayer();
-  }).observe(root, { attributes: true, attributeFilter: ['data-route'] });
-  addEventListener('pagehide', () => closePlayer());
+  new MutationObserver(() => { if (root.dataset.route !== 'clips') choose(current); })
+    .observe(root, { attributes: true, attributeFilter: ['data-route'] });
+  addEventListener('pagehide', () => choose(current));
 })();
