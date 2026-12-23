@@ -48,6 +48,14 @@ const cases={
   assert.notEqual(now.id,'gtavi');assert(Math.abs(now.x-front.x)<20,'para com uma carta no centro');
   assert.equal(await p.locator('#lobby-focus .about[data-on=true] h2').textContent(),await p.locator('#lobby-list [aria-pressed=true]').textContent());
  },
+ async 'lobby obedece a arraste lento e a arraste interrompido'(open){
+  const p=await open();await awake(p);await enter(p,'lobby');const f=(await cards(p,'lobby')).find(c=>c.front),selected=()=>p.evaluate(()=>document.documentElement.dataset.selected);
+  // Parar a mão antes de soltar tira o embalo; a posição sozinha decide.
+  const slow=async dx=>{await p.mouse.move(f.x,f.y);await p.mouse.down();for(let i=1;i<=8;i++){await p.mouse.move(f.x+dx*i/8,f.y);await p.waitForTimeout(12)}await p.waitForTimeout(150);await p.mouse.up();await until(p,()=>FORGLESS_QA.probe().ring.settled);return selected()};
+  assert.equal(await slow(-60),'gtavi','um toque de leve volta para a mesma carta');const next=await slow(-160);assert.notEqual(next,'gtavi','um terço do caminho passa para a próxima');assert.equal(await slow(160),'gtavi','e o caminho de volta também');
+  await p.mouse.move(f.x,f.y);await p.mouse.down();await p.mouse.move(f.x-90,f.y,{steps:5});await p.keyboard.press('Escape');await p.mouse.up();await arrived(p,'map');
+  await enter(p,'lobby');assert.equal(await selected(),'gtavi');await p.keyboard.press('ArrowRight');await until(p,()=>FORGLESS_QA.probe().ring.settled&&document.documentElement.dataset.selected!=='gtavi');
+ },
  async 'lobby por clique, lista, setas e roda'(open){
   const p=await open();await awake(p);await enter(p,'lobby');const ids=['gtavi','roblox','gtav','valorant','fortnite','rocket'];
   const front=async id=>{await until(p,id=>{const s=FORGLESS_QA.probe().ring;return s.settled&&document.documentElement.dataset.selected===id},id)};
@@ -66,7 +74,9 @@ const cases={
  },
  async 'anima mesmo com movimento reduzido no sistema'(open){
   const p=await open({reducedMotion:'reduce'});assert(await p.evaluate(()=>matchMedia('(prefers-reduced-motion: reduce)').matches));
-  await until(p,()=>window.FORGLESS_QA&&FORGLESS_QA.probe().intro>0&&FORGLESS_QA.probe().intro<1);await awake(p);
+  const first=await(await until(p,()=>{const s=window.FORGLESS_QA?.probe();return s&&s.intro>0&&{intro:s.intro,webgl:s.webgl}})).jsonValue();
+  // Se a placa passar de 4 s para ficar pronta, a foto cobre a espera e a abertura é dispensada.
+  if(first.webgl)assert(first.intro<1,'a abertura anima');await awake(p);
   const a=await probe(p);await p.waitForTimeout(400);assert((await probe(p)).clock>a.clock+.15);
   await press(p,'[data-portal=lobby]');assert((await probe(p)).flying,'a câmera voa');assert(await p.evaluate(()=>document.getAnimations().length>0),'o painel anima');await arrived(p,'lobby');
   await p.locator('#back').click();assert((await probe(p)).flying);assert.equal(await p.locator('#deck').getAttribute('data-leaving'),'true');
@@ -173,7 +183,8 @@ const cases={
 };
 
 const list=Object.entries(cases).filter(([n])=>!filter||new RegExp(filter).test(n));let bad=0;const total=list.length;
-await Promise.all(Array.from({length:4},async()=>{
+// Três por vez: mais do que isso disputa a placa de vídeo e mede a máquina, não o site.
+await Promise.all(Array.from({length:3},async()=>{
  for(let c;c=list.shift();){
   const[name,run]=c,contexts=[],errors=[];
   const open=async(options={},url=file,init)=>{
@@ -182,7 +193,9 @@ await Promise.all(Array.from({length:4},async()=>{
    if(url)p.on('request',r=>{if(/^https?:/.test(r.url()))errors.push('pedido externo: '+r.url())});
    if(init)await p.addInitScript(init);if(url)await p.goto(url);return p;
   };
-  try{await run(open);assert.deepEqual(errors,[]);console.log('ok     '+name)}catch(e){bad++;console.log('FALHOU '+name+'\n       '+String(e.message).split('\n').slice(0,6).join('\n       ')+(errors.length?'\n       '+errors.join(' | '):''))}
+  try{await run(open);assert.deepEqual(errors,[]);console.log('ok     '+name)}catch(e){
+   bad++;const last=contexts.at(-1)?.pages()[0],state=await last?.evaluate(()=>JSON.stringify({...document.documentElement.dataset,cena:window.FORGLESS_QA?.probe()})).catch(()=>'');
+   console.log('FALHOU '+name+'\n       '+String(e.message).split('\n').slice(0,6).join('\n       ')+(errors.length?'\n       '+errors.join(' | '):'')+(state?'\n       estado: '+state.slice(0,700):''))}
   for(const x of contexts)await x.close();
  }
 }));

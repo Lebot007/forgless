@@ -15,7 +15,7 @@ const focusAt=(rel:number)=>smooth(.70,.995,rel);
 export class Ring{
  angle=0;velocity=0;target=0;tilt=24*DEG;held=false;unfold=0;opening=false;
  readonly closed:boolean;readonly step:number;
- private reach=0;private room=1e4;private letter=16;private names:HTMLElement[];private front=-1;private ideal=0;private maxTilt=38*DEG;
+ private reach=0;private room=1e4;private letter=16;private names:HTMLElement[];private front=-1;private from=0;private ideal=0;private maxTilt=38*DEG;
  constructor(readonly root:HTMLElement,readonly cards:readonly HTMLButtonElement[],readonly shape:Shape,private onFront:(index:number)=>void){
   // Com poucas cartas, um anel fechado esconderia a de trás; nesse caso ele vira um arco.
   this.names=cards.map(c=>c.querySelector<HTMLElement>('.card-name')!);
@@ -37,12 +37,16 @@ export class Ring{
   this.angle+=turn;this.target=this.angle;this.lean(dy*.0042);
  }
  lean(by:number){this.tilt=clamp(this.tilt+by,9*DEG,this.maxTilt)}
+ grab(){this.held=true;this.velocity=0;this.from=Math.round(this.angle/this.step)}
  release(vx:number){
   this.held=false;this.velocity=-vx/(this.reach*1.4||200);
-  let rest=Math.round((this.angle+clamp(this.velocity*.30,-2.4*this.step,2.4*this.step))/this.step);
+  const at=this.angle/this.step,coast=clamp(this.velocity*.30/this.step,-2.4,2.4),moved=at-this.from;
+  let rest=Math.round(at+coast);
+  // Menos de um terço do caminho já passa para a próxima carta, mesmo soltando devagar; voltar a mão desiste.
+  if(rest===this.from&&Math.abs(moved)>.28&&coast*Math.sign(moved)>-.05)rest+=Math.sign(moved);
   if(!this.closed)rest=clamp(rest,0,this.cards.length-1);this.target=rest*this.step;
  }
- reset(index:number){this.target=this.angle=index*this.step;this.velocity=0;this.front=-1;this.tilt=this.ideal}
+ reset(index:number){this.held=false;this.target=this.angle=index*this.step;this.velocity=0;this.front=-1;this.tilt=this.ideal}
  /** Onde uma carta aparece, em múltiplos do tamanho do anel; "a" é o ângulo até a câmera. */
  private spot(a:number,rel:number,tilt:number){
   const z=RADIUS*Math.cos(a),depth=FAR-z*Math.cos(tilt),half=this.shape.width/2*(FAR-RADIUS*Math.cos(tilt))/depth*(1+FOCUS*focusAt(rel))/(1+FOCUS);

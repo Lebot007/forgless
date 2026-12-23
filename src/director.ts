@@ -172,7 +172,7 @@ export function direct(o:Options){
    measure();if(instant||paused)flight=null;if(paused)arrive();dirty=true;
   },
   /** Botões, teclado e arraste passam por aqui; as unidades são pixels de tela. */
-  hold(){held=true;spinYaw=spinPitch=0;const loop=ring();if(loop){loop.held=true;loop.velocity=0}},
+  hold(){held=true;spinYaw=spinPitch=0;ring()?.grab()},
   drag(dx:number,dy:number){
    dirty=true;const loop=ring();if(loop){loop.drag(dx,dy);return}
    const v=views[route],c=Math.cos(route==='map'?home.roll:0),s=Math.sin(route==='map'?home.roll:0),span=Math.max(300,Math.min(W,H*1.3)),zoom=.55+.65*(1-v.zoom);
